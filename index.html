@@ -335,22 +335,6 @@
                 </div>
             </div>
 
-            <!-- Collapsible data.txt Template Helper -->
-            <div class="pt-6 pb-4 border-b border-hairline">
-                <details class="group">
-                    <summary class="cursor-pointer text-xs uppercase tracking-[0.14em] font-medium text-ink-muted hover:text-ink transition-colors flex items-center justify-between select-none">
-                        <span>View / Copy <code class="normal-case tracking-normal text-terracotta">data.txt</code> Template</span>
-                        <span class="text-ink-muted group-open:rotate-180 transition-transform">&#9662;</span>
-                    </summary>
-                    <div class="mt-4 bg-paper border border-hairline rounded-sm p-4 relative">
-                        <button type="button" id="copy-template-btn" class="absolute top-3 right-3 text-[11px] uppercase tracking-wider font-medium px-2.5 py-1 bg-paper-warm hover:bg-ink hover:text-paper border border-hairline rounded-sm transition-colors">
-                            Copy Template
-                        </button>
-                        <pre id="template-preview" class="text-xs text-ink-muted font-mono overflow-x-auto leading-relaxed whitespace-pre-wrap pr-24"></pre>
-                    </div>
-                </details>
-            </div>
-
             <!-- Copyright & GitHub Notice -->
             <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-ink-muted gap-3">
                 <div>&copy; <span id="copyright-year">2026</span> Mannanthala Mornings Publishers. All rights reserved.</div>
@@ -495,9 +479,6 @@ Read →`;
         const now = new Date();
         dateEl.textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         yearEl.textContent = now.getFullYear();
-
-        // Populate Template Helper in Footer
-        document.getElementById('template-preview').textContent = FALLBACK_DATA_TXT;
 
         // Global state loaded from data.txt
         let CATEGORIES = [];
@@ -940,18 +921,6 @@ Read →`;
 
         sortDateBtn.addEventListener('click', () => setSortMode('date'));
         sortCategoryBtn.addEventListener('click', () => setSortMode('category'));
-
-        // Copy data.txt template button (safe clipboard method)
-        document.getElementById('copy-template-btn').addEventListener('click', function() {
-            const tempTextarea = document.createElement('textarea');
-            tempTextarea.value = FALLBACK_DATA_TXT;
-            document.body.appendChild(tempTextarea);
-            tempTextarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempTextarea);
-            this.textContent = 'Copied!';
-            setTimeout(() => { this.textContent = 'Copy Template'; }, 2000);
-        });
 
         // Simple Newsletter Feedback
         document.getElementById('newsletter-form').addEventListener('submit', function(e) {
