@@ -1,0 +1,116 @@
+order.categories:
+1.Books
+2.Reaction pages
+3.Money Matters
+4.Youthcraft
+5.Projects
+
+The Five Desks
+Browse the standing sections of our digital garden. Select any desk to open its dedicated archive page.
+
+01
+Books
+Reviews, annotated reading notes, literary musings, and ideas that linger long after the final chapter.
+Link: books.html
+Explore Desk →
+
+02
+Commentary
+Curated responses, counterpoints, and slow commentary on fast-moving social media threads of interest.
+Link: reaction-pages.html
+Explore Desk →
+
+03
+Money Matters
+Trading strategies, market setups, long-term mental models, valuation notes, and enduring investors guides.
+Link: money-matters.html
+Explore Desk →
+
+04
+Youthcraft
+Essays on deliberate practice, curiosity, skill acquisition, and cultivating a resilient modern craft.
+Link: youthcraft.html
+Explore Desk →
+
+05
+Workshop
+Active builds, software experiments, open-source repositories, and notes from the digital workshop.
+Link: projects.html
+Explore Desk →
+
+//===========================
+
+03 Money Matters
+Dec 15, 2026
+Tags: Derivatives Trading, NIFTY
+Flags: Featured, Must Read
+Title: The Quiet Architecture of Long-Term Compounding
+Description: Why the most durable wealth—in capital markets, reading habits, and creative craft—is built in the unremarkable mornings when nobody is watching the ticker tape.
+Link: articles/the-quiet-architecture-of-long-term-compounding.html
+By Mannanthala Mornings · Dec 15, 2026
+8 min read
+Read →
+
+01 Books
+Dec 12, 2026
+Tags: Existentialism, Entrepreneurship
+Flags: Must Read, Top Rated
+Title: Notes on Slow Reading & Marginalia
+Description: Returning to physical books with a pencil in hand—why debating the author in the margins doubles what you actually retain.
+Link: articles/notes-on-slow-reading-and-marginalia.html
+By Mannanthala Mornings · Dec 12, 2026
+5 min read
+Read →
+
+02 Reaction pages
+Dec 10, 2026
+Tags: Attention Economy, Digital Culture
+Title: On Viral Threads & The Art of Pausing 24 Hours
+Description: A measured reaction to last week's debate on attention economics and why half-formed hot takes rarely age well.
+Link: articles/on-viral-threads-and-the-art-of-pausing.html
+By Mannanthala Mornings · Dec 10, 2026
+4 min read
+Read →
+
+03 Money Matters
+Dec 06, 2026
+Tags: Risk Management, Trading Systems
+Flags: Top Rated
+Title: Position Sizing Before Entry: A Simple Risk Framework
+Description: Most trading errors happen before a chart ever breaks out. Walking through the 1% rule and journal templates for calmer execution.
+Link: articles/position-sizing-before-entry.html
+By Mannanthala Mornings · Dec 06, 2026
+6 min read
+Read →
+
+04 Youthcraft
+Nov 28, 2026
+Tags: Self-Education, Craft
+Flags: Must Read
+Title: Building a Personal Curriculum in Your Twenties
+Description: How to design self-directed projects, seek thoughtful mentors, and treat curiosity as a compounding skill outside formal schooling.
+Link: articles/building-a-personal-curriculum.html
+By Mannanthala Mornings · Nov 28, 2026
+7 min read
+Read →
+
+05 Projects
+Nov 21, 2026
+Tags: GitHub Pages, Static Web
+Title: Launching This Static Digital Garden on GitHub Pages
+Description: Why I chose plain HTML, a single data.txt file, and clean typography over bloated CMS platforms for Mannanthala Mornings Publishers.
+Link: articles/launching-this-static-digital-garden.html
+By Mannanthala Mornings · Nov 21, 2026
+4 min read
+Read →
+
+03 Money Matters
+Nov 14, 2026
+Tags: Investing, Annual Reports
+Flags: Top Rated
+Title: A Reading Checklist for Annual Reports
+Description: Where to look first in a 200-page shareholder letter—capital allocation, footnotes, and spotting candor versus polish.
+Link: articles/reading-checklist-for-annual-reports.html
+By Mannanthala Mornings · Nov 14, 2026
+9 min read
+Read →
