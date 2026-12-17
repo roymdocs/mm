@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mannanthala Mornings Publishers — Thoughts, Musings & Dispatches</title>
+    
+    <!-- Google Fonts: Playfair Display (Serif) & Inter (Sans-serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Custom Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#FAF8F5',
+                        'paper-warm': '#F3EFE9',
+                        ink: '#1A1A1A',
+                        'ink-muted': '#5C5C5C',
+                        terracotta: '#B85A3A',
+                        'terracotta-dark': '#96452B',
+                        forest: '#234236',
+                        'forest-light': '#2E5747',
+                        hairline: '#D8D3C9',
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Smooth scrolling & editorial refinements */
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            background-color: #FAF8F5;
+            color: #1A1A1A;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Drop cap for editorial modal article view */
+        .drop-cap::first-letter {
+            font-family: "Playfair Display", Georgia, serif;
+            float: left;
+            font-size: 3.75rem;
+            line-height: 0.8;
+            padding-right: 0.5rem;
+            padding-top: 0.25rem;
+            color: #B85A3A;
+            font-weight: 600;
+        }
+
+        /* Double hairline broadsheet rule */
+        .broadsheet-rule {
+            border-top: 1px solid #1A1A1A;
+            border-bottom: 1px solid #D8D3C9;
+            height: 4px;
+        }
+
+        /* Subtle card hover image zoom */
+        .editorial-card:hover .editorial-graphic {
+            transform: scale(1.03);
+        }
+
+        /* Hide scrollbars cleanly for horizontal filter menu on mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Modal animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="font-sans text-ink selection:bg-terracotta/20 selection:text-ink">
+
+    <!-- ==================== 1. MASTHEAD HEADER ==================== -->
+    <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2">
+        <!-- Top Metadata Bar -->
+        <div class="flex flex-wrap items-center justify-between text-[11px] sm:text-xs uppercase tracking-[0.14em] text-ink-muted border-b border-hairline pb-3 gap-2">
+            <div id="current-date" class="font-medium">Thursday, December 17, 2026</div>
+            <div class="hidden sm:block text-center italic font-serif lowercase tracking-normal text-sm text-ink-muted">
+                Mannanthala Mornings Publishers
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="#directory" class="hover:text-terracotta transition-colors">Index</a>
+                <a href="#dispatches" class="hover:text-terracotta transition-colors">Archive</a>
+                <a href="https://github.com/" target="_blank" rel="noopener noreferrer" class="hover:text-forest transition-colors flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd" />
+                    </svg>
+                    <span>GitHub</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Centered Classic Masthead -->
+        <div class="py-8 sm:py-10 text-center">
+            <!-- Subtle Morning Sun Editorial Icon -->
+            <div class="flex justify-center mb-3">
+                <svg class="w-8 h-8 text-terracotta" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                    <path d="M6 34h36" stroke="#1A1A1A" stroke-width="1.2"/>
+                    <path d="M14 34a10 10 0 0 1 20 0" />
+                    <path d="M24 14v5M12.6 18.6l3.5 3.5M35.4 18.6l-3.5 3.5M8 28h4M36 28h4" />
+                </svg>
+            </div>
+            <h1 class="font-serif text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-ink leading-none">
+                Thoughts, musings &amp; morning dispatches
+            </h1>
+            <p class="mt-3 text-xs sm:text-sm uppercase tracking-[0.2em] text-ink-muted font-medium">
+                Digital Garden &nbsp;&middot;&nbsp; Independent Essays
+            </p>
+        </div>
+
+        <!-- Broadsheet Double Rule -->
+        <div class="broadsheet-rule"></div>
+
+        <!-- ==================== NAVIGATION & CATEGORY FILTER BAR ==================== -->
+        <nav aria-label="Categories" class="border-b border-hairline py-3 overflow-x-auto no-scrollbar">
+            <ul id="filter-nav" class="flex items-center justify-start md:justify-center gap-2 sm:gap-6 min-w-max px-1">
+                <!-- Populated dynamically from data.txt -->
+            </ul>
+        </nav>
+    </header>
+
+    <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+
+        <!-- ==================== 2. FEATURED LEAD DISPATCH ==================== -->
+        <section id="featured-section" class="py-10 border-b border-hairline">
+            <article class="editorial-card grid grid-cols-1 lg:grid-cols-12 gap-8 items-center group">
+                <!-- Lead Editorial Graphic -->
+                <a id="featured-graphic-link" href="articles/the-quiet-architecture-of-long-term-compounding.html" class="lg:col-span-7 overflow-hidden rounded-sm border border-hairline bg-paper-warm block">
+                    <div class="editorial-graphic transition-transform duration-700 ease-out w-full aspect-[16/10] flex items-center justify-center p-8 relative" style="background: linear-gradient(135deg, #F3EFE9 0%, #E7E0D5 100%);">
+                        <!-- Custom Editorial Vector Illustration -->
+                        <svg viewBox="0 0 600 375" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="0" y="0" width="600" height="375" fill="#F3EFE9"/>
+                            <!-- Sun & Horizon -->
+                            <circle cx="430" cy="145" r="78" fill="#B85A3A" opacity="0.16"/>
+                            <circle cx="430" cy="145" r="52" fill="#B85A3A" opacity="0.88"/>
+                            <!-- Abstract Hills -->
+                            <path d="M0 280 Q 160 190 320 265 T 600 220 L 600 375 L 0 375 Z" fill="#234236" opacity="0.88"/>
+                            <path d="M0 315 Q 200 245 380 300 T 600 275 L 600 375 L 0 375 Z" fill="#1A1A1A" opacity="0.92"/>
+                            <!-- Editorial Frame Lines -->
+                            <rect x="24" y="24" width="552" height="327" fill="none" stroke="#1A1A1A" stroke-width="1" opacity="0.25"/>
+                            <!-- Subtle Typographic Stamp -->
+                            <text x="48" y="68" font-family="Playfair Display, serif" font-size="14" font-style="italic" fill="#1A1A1A" opacity="0.65">Lead Essay &middot; Winter Issue</text>
+                            <!-- Stylized Open Book / Pages -->
+                            <g transform="translate(80, 130)">
+                                <path d="M0 10 L75 0 L75 95 L0 105 Z" fill="#FAF8F5" stroke="#1A1A1A" stroke-width="1.5"/>
+                                <path d="M75 0 L150 10 L150 105 L75 95 Z" fill="#FAF8F5" stroke="#1A1A1A" stroke-width="1.5"/>
+                                <line x1="15" y1="25" x2="60" y2="19" stroke="#5C5C5C" stroke-width="1.5"/>
+                                <line x1="15" y1="40" x2="60" y2="34" stroke="#5C5C5C" stroke-width="1.5"/>
+                                <line x1="15" y1="55" x2="50" y2="50" stroke="#5C5C5C" stroke-width="1.5"/>
+                                <line x1="90" y1="19" x2="135" y2="25" stroke="#5C5C5C" stroke-width="1.5"/>
+                                <line x1="90" y1="34" x2="135" y2="40" stroke="#5C5C5C" stroke-width="1.5"/>
+                                <line x1="90" y1="49" x2="125" y2="54" stroke="#5C5C5C" stroke-width="1.5"/>
+                            </g>
+                        </svg>
+                    </div>
+                </a>
+
+                <!-- Lead Text Content -->
+                <div class="lg:col-span-5 flex flex-col justify-center">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span id="featured-badge" class="inline-block px-2.5 py-1 text-[11px] font-semibold uppercase tracking-widest bg-terracotta text-paper rounded-sm">
+                            Featured &middot; Money Matters
+                        </span>
+                        <span id="featured-readtime" class="text-xs text-ink-muted font-medium">8 min read</span>
+                    </div>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-bold text-ink leading-tight group-hover:text-terracotta transition-colors">
+                        <a id="featured-title-link" href="articles/the-quiet-architecture-of-long-term-compounding.html">
+                            The Quiet Architecture of Long-Term Compounding
+                        </a>
+                    </h2>
+                    <div id="featured-tags" class="mt-3 flex flex-wrap gap-1.5"></div>
+                    <p id="featured-description" class="mt-4 text-ink-muted text-base sm:text-[17px] leading-relaxed font-light">
+                        Why the most durable wealth—in capital markets, reading habits, and creative craft—is built in the unremarkable mornings when nobody is watching the ticker tape.
+                    </p>
+                    <div class="mt-6 flex items-center justify-between border-t border-hairline pt-4">
+                        <div id="featured-byline" class="text-xs text-ink-muted">
+                            <span class="font-medium text-ink">By Mannanthala Mornings</span> &middot; Dec 15, 2026
+                        </div>
+                        <a id="featured-read-link" href="articles/the-quiet-architecture-of-long-term-compounding.html" class="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:text-terracotta transition-colors">
+                            Read Dispatch
+                            <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- ==================== 2B. CURATED HIGHLIGHTS: MUST READ & TOP RATED ==================== -->
+        <section id="curated-highlights-section" class="hidden py-10 border-b border-hairline">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <!-- Must Read Editorial Box -->
+                <div id="must-read-box" class="hidden border border-hairline bg-paper-warm/60 p-6 sm:p-7 rounded-sm">
+                    <div class="flex items-center justify-between border-b border-hairline pb-3 mb-5">
+                        <div>
+                            <p class="text-[10px] uppercase tracking-[0.18em] text-terracotta font-semibold">Editors' Selection</p>
+                            <h3 class="font-serif text-2xl font-bold text-ink mt-0.5">Must Read</h3>
+                        </div>
+                        <span class="inline-block px-2 py-0.5 text-[10px] uppercase tracking-widest bg-terracotta text-paper rounded-sm font-medium">Curated</span>
+                    </div>
+                    <div id="must-read-list" class="space-y-5">
+                        <!-- Populated dynamically from data.txt Flags: Must Read -->
+                    </div>
+                </div>
+
+                <!-- Top Rated Editorial Box -->
+                <div id="top-rated-box" class="hidden border border-hairline bg-paper-warm/60 p-6 sm:p-7 rounded-sm">
+                    <div class="flex items-center justify-between border-b border-hairline pb-3 mb-5">
+                        <div>
+                            <p class="text-[10px] uppercase tracking-[0.18em] text-forest font-semibold">Reader Favorites</p>
+                            <h3 class="font-serif text-2xl font-bold text-ink mt-0.5">Top Rated</h3>
+                        </div>
+                        <span class="inline-block px-2 py-0.5 text-[10px] uppercase tracking-widest bg-forest text-paper rounded-sm font-medium">Acclaimed</span>
+                    </div>
+                    <div id="top-rated-list" class="space-y-5">
+                        <!-- Populated dynamically from data.txt Flags: Top Rated -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. CURATED CATEGORY HUB / DIRECTORY GRID ==================== -->
+        <section id="directory" class="py-12 border-b border-hairline">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-2">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.18em] text-terracotta font-semibold mb-1">Directory</p>
+                    <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink">The Five Desks</h3>
+                </div>
+                <p class="text-sm text-ink-muted max-w-md">
+                    Browse the standing sections of our digital garden. Select any desk to open its dedicated archive page.
+                </p>
+            </div>
+
+            <div id="desks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Populated dynamically from data.txt -->
+            </div>
+        </section>
+
+        <!-- ==================== 4. RECENT DISPATCHES GRID ==================== -->
+        <section id="dispatches" class="py-12">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.18em] text-forest font-semibold mb-1">Latest Writing</p>
+                    <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink">
+                        Recent Dispatches <span id="active-filter-label" class="font-normal italic text-ink-muted text-xl sm:text-2xl ml-2"></span>
+                    </h3>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+                    <!-- Sort Mode Toggle: Newest First vs By Category Calendar -->
+                    <div class="inline-flex items-center border border-hairline rounded-sm overflow-hidden bg-paper" role="group" aria-label="Sort dispatches">
+                        <button type="button" id="sort-date-btn" class="sort-btn px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider bg-ink text-paper transition-colors">
+                            Newest First
+                        </button>
+                        <button type="button" id="sort-category-btn" class="sort-btn px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted hover:text-ink transition-colors">
+                            By Category Calendar
+                        </button>
+                    </div>
+                    <span id="data-source-badge" class="hidden sm:inline-block px-2 py-0.5 rounded-full border border-hairline text-[10px] uppercase tracking-wider">Loading data.txt…</span>
+                    <span>Showing <span id="article-count" class="font-semibold text-ink">0</span> articles</span>
+                </div>
+            </div>
+
+            <!-- Dynamic Article Cards Container -->
+            <div id="articles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
+                <!-- Populated dynamically from data.txt -->
+            </div>
+
+            <!-- Empty state (fallback) -->
+            <div id="empty-state" class="hidden text-center py-16 border border-dashed border-hairline rounded-sm">
+                <p class="font-serif text-xl text-ink">No dispatches found in this desk yet.</p>
+                <button onclick="selectCategory('All')" class="mt-3 text-sm text-terracotta hover:underline">Return to all dispatches</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 5. FOOTER & NEWSLETTER ==================== -->
+    <footer class="bg-paper-warm border-t border-ink/15">
+        <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-hairline">
+                <!-- Col 1: Publication Identity -->
+                <div class="md:col-span-5">
+                    <h4 class="font-serif text-2xl font-bold text-ink">Mannanthala Mornings Publishers</h4>
+                    <p class="mt-3 text-sm text-ink-muted leading-relaxed max-w-sm">
+                        An independent personal publication and digital garden archiving morning thoughts on literature, markets, youthcraft, and software builds. Powered by a single plain-text <code class="text-xs bg-paper px-1.5 py-0.5 border border-hairline rounded-sm">data.txt</code> file on GitHub Pages.
+                    </p>
+                </div>
+
+                <!-- Col 2: Quick Links -->
+                <div class="md:col-span-3">
+                    <h5 class="text-xs uppercase tracking-[0.16em] font-semibold text-ink mb-4">Desks</h5>
+                    <ul id="footer-desks-list" class="space-y-2 text-sm text-ink-muted">
+                        <!-- Populated dynamically from data.txt -->
+                    </ul>
+                </div>
+
+                <!-- Col 3: Simple Dispatch Signup (Static-friendly UI) -->
+                <div class="md:col-span-4">
+                    <h5 class="text-xs uppercase tracking-[0.16em] font-semibold text-ink mb-4">Morning Letter</h5>
+                    <p class="text-sm text-ink-muted mb-3">
+                        Occasional essays delivered without noise. (Connect to Substack, Buttondown, or RSS.)
+                    </p>
+                    <form id="newsletter-form" class="flex flex-col sm:flex-row gap-2">
+                        <input type="email" required placeholder="you@example.com" class="flex-1 bg-paper border border-hairline px-3 py-2 text-sm rounded-sm focus:outline-none focus:border-ink transition-colors">
+                        <button type="submit" class="bg-forest hover:bg-forest-light text-paper text-xs uppercase tracking-wider font-medium px-4 py-2 rounded-sm transition-colors">
+                            Follow
+                        </button>
+                    </form>
+                    <p id="newsletter-msg" class="text-xs text-forest mt-2 hidden">Thank you for subscribing to the morning letter.</p>
+                </div>
+            </div>
+
+            <!-- Collapsible data.txt Template Helper -->
+            <div class="pt-6 pb-4 border-b border-hairline">
+                <details class="group">
+                    <summary class="cursor-pointer text-xs uppercase tracking-[0.14em] font-medium text-ink-muted hover:text-ink transition-colors flex items-center justify-between select-none">
+                        <span>View / Copy <code class="normal-case tracking-normal text-terracotta">data.txt</code> Template</span>
+                        <span class="text-ink-muted group-open:rotate-180 transition-transform">&#9662;</span>
+                    </summary>
+                    <div class="mt-4 bg-paper border border-hairline rounded-sm p-4 relative">
+                        <button type="button" id="copy-template-btn" class="absolute top-3 right-3 text-[11px] uppercase tracking-wider font-medium px-2.5 py-1 bg-paper-warm hover:bg-ink hover:text-paper border border-hairline rounded-sm transition-colors">
+                            Copy Template
+                        </button>
+                        <pre id="template-preview" class="text-xs text-ink-muted font-mono overflow-x-auto leading-relaxed whitespace-pre-wrap pr-24"></pre>
+                    </div>
+                </details>
+            </div>
+
+            <!-- Copyright & GitHub Notice -->
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-ink-muted gap-3">
+                <div>&copy; <span id="copyright-year">2026</span> Mannanthala Mornings Publishers. All rights reserved.</div>
+                <div class="flex items-center gap-4">
+                    <a href="data.txt" target="_blank" rel="noopener noreferrer" class="hover:text-ink transition-colors">data.txt</a>
+                    <span>&middot;</span>
+                    <a href="https://github.com/" target="_blank" rel="noopener noreferrer" class="hover:text-ink transition-colors">Source on GitHub</a>
+                    <span>&middot;</span>
+                    <a href="#" class="hover:text-ink transition-colors">RSS Feed</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== JAVASCRIPT LOGIC (DATA.TXT PARSER & RENDERER) ==================== -->
+    <script>
+        /**
+         * Fallback plain-text data used ONLY if fetch('data.txt') fails
+         * (e.g., when opened locally via file:// or in a sandboxed preview).
+         * On GitHub Pages, index.html always loads your external data.txt first.
+         */
+        const FALLBACK_DATA_TXT = `order.categories:
+1.Books
+2.Reaction pages
+3.Money Matters
+4.Youthcraft
+5.Projects
+
+The Five Desks
+Browse the standing sections of our digital garden. Select any desk to open its dedicated archive page.
+
+01
+Books
+Reviews, annotated reading notes, literary musings, and ideas that linger long after the final chapter.
+Link: books.html
+Explore Desk →
+
+02
+Commentary
+Curated responses, counterpoints, and slow commentary on fast-moving social media threads of interest.
+Link: reaction-pages.html
+Explore Desk →
+
+03
+Money Matters
+Trading strategies, market setups, long-term mental models, valuation notes, and enduring investors guides.
+Link: money-matters.html
+Explore Desk →
+
+04
+Youthcraft
+Essays on deliberate practice, curiosity, skill acquisition, and cultivating a resilient modern craft.
+Link: youthcraft.html
+Explore Desk →
+
+05
+Workshop
+Active builds, software experiments, open-source repositories, and notes from the digital workshop.
+Link: projects.html
+Explore Desk →
+
+//===========================
+
+03 Money Matters
+Dec 15, 2026
+Tags: Derivatives Trading, NIFTY
+Flags: Featured, Must Read
+Title: The Quiet Architecture of Long-Term Compounding
+Description: Why the most durable wealth—in capital markets, reading habits, and creative craft—is built in the unremarkable mornings when nobody is watching the ticker tape.
+Link: articles/the-quiet-architecture-of-long-term-compounding.html
+By Mannanthala Mornings · Dec 15, 2026
+8 min read
+Read →
+
+01 Books
+Dec 12, 2026
+Tags: Existentialism, Entrepreneurship
+Flags: Must Read, Top Rated
+Title: Notes on Slow Reading & Marginalia
+Description: Returning to physical books with a pencil in hand—why debating the author in the margins doubles what you actually retain.
+Link: articles/notes-on-slow-reading-and-marginalia.html
+By Mannanthala Mornings · Dec 12, 2026
+5 min read
+Read →
+
+02 Reaction pages
+Dec 10, 2026
+Tags: Attention Economy, Digital Culture
+Title: On Viral Threads & The Art of Pausing 24 Hours
+Description: A measured reaction to last week's debate on attention economics and why half-formed hot takes rarely age well.
+Link: articles/on-viral-threads-and-the-art-of-pausing.html
+By Mannanthala Mornings · Dec 10, 2026
+4 min read
+Read →
+
+03 Money Matters
+Dec 06, 2026
+Tags: Risk Management, Trading Systems
+Flags: Top Rated
+Title: Position Sizing Before Entry: A Simple Risk Framework
+Description: Most trading errors happen before a chart ever breaks out. Walking through the 1% rule and journal templates for calmer execution.
+Link: articles/position-sizing-before-entry.html
+By Mannanthala Mornings · Dec 06, 2026
+6 min read
+Read →
+
+04 Youthcraft
+Nov 28, 2026
+Tags: Self-Education, Craft
+Flags: Must Read
+Title: Building a Personal Curriculum in Your Twenties
+Description: How to design self-directed projects, seek thoughtful mentors, and treat curiosity as a compounding skill outside formal schooling.
+Link: articles/building-a-personal-curriculum.html
+By Mannanthala Mornings · Nov 28, 2026
+7 min read
+Read →
+
+05 Projects
+Nov 21, 2026
+Tags: GitHub Pages, Static Web
+Title: Launching This Static Digital Garden on GitHub Pages
+Description: Why I chose plain HTML, a single data.txt file, and clean typography over bloated CMS platforms for Mannanthala Mornings Publishers.
+Link: articles/launching-this-static-digital-garden.html
+By Mannanthala Mornings · Nov 21, 2026
+4 min read
+Read →
+
+03 Money Matters
+Nov 14, 2026
+Tags: Investing, Annual Reports
+Flags: Top Rated
+Title: A Reading Checklist for Annual Reports
+Description: Where to look first in a 200-page shareholder letter—capital allocation, footnotes, and spotting candor versus polish.
+Link: articles/reading-checklist-for-annual-reports.html
+By Mannanthala Mornings · Nov 14, 2026
+9 min read
+Read →`;
+
+        // Set Current Date & Year
+        const dateEl = document.getElementById('current-date');
+        const yearEl = document.getElementById('copyright-year');
+        const now = new Date();
+        dateEl.textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        yearEl.textContent = now.getFullYear();
+
+        // Populate Template Helper in Footer
+        document.getElementById('template-preview').textContent = FALLBACK_DATA_TXT;
+
+        // Global state loaded from data.txt
+        let CATEGORIES = [];
+        let DESKS = [];
+        let ARTICLES = [];
+        let ACTIVE_CATEGORY = 'All';
+        let SORT_MODE = 'date'; // 'date' (Newest First) | 'category' (By Category Calendar)
+        let FEATURED_ARTICLE = null;
+
+        // DOM references for dynamic rendering
+        const gridEl = document.getElementById('articles-grid');
+        const countEl = document.getElementById('article-count');
+        const filterLabelEl = document.getElementById('active-filter-label');
+        const emptyEl = document.getElementById('empty-state');
+
+        /**
+         * Convert a title or category name into a clean URL-safe slug.
+         */
+        function slugify(text) {
+            return String(text || '')
+                .toLowerCase()
+                .replace(/&/g, 'and')
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+        }
+
+        /**
+         * Parse the external data.txt format into structured categories, desks, and articles.
+         */
+        function parseDataTxt(rawText) {
+            const normalized = rawText.replace(/\r\n/g, '\n');
+            const separatorRegex = /\n\s*\/\/=+\s*\n/;
+            const parts = normalized.split(separatorRegex);
+            const section1 = parts[0] || '';
+            const section2 = parts[1] || '';
+
+            // 1. Parse order.categories
+            const categories = [];
+            const catMatch = section1.match(/order\.categories:\s*([\s\S]*?)(?:\n\s*\n|The Five Desks)/i);
+            if (catMatch && catMatch[1]) {
+                catMatch[1].split('\n').forEach(line => {
+                    const m = line.trim().match(/^\d+\.\s*(.+)$/);
+                    if (m) categories.push(m[1].trim());
+                });
+            }
+
+            // 2. Parse The Five Desks blocks
+            const desks = [];
+            const deskBlocks = section1.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+            deskBlocks.forEach(block => {
+                const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+                if (lines.length >= 3 && /^\d{2}$/.test(lines[0])) {
+                    const number = lines[0];
+                    const deskTitle = lines[1];
+                    const descLines = [];
+                    let explicitLink = null;
+
+                    for (let i = 2; i < lines.length; i++) {
+                        const line = lines[i];
+                        if (/^link:/i.test(line)) {
+                            explicitLink = line.replace(/^link:\s*/i, '').trim();
+                        } else if (/^explore desk/i.test(line) || line === '→') {
+                            continue;
+                        } else {
+                            descLines.push(line);
+                        }
+                    }
+
+                    const idx = parseInt(number, 10) - 1;
+                    const categoryName = categories[idx] || deskTitle;
+                    const deskLink = explicitLink || `${slugify(categoryName)}.html`;
+
+                    desks.push({
+                        number,
+                        title: deskTitle,
+                        category: categoryName,
+                        description: descLines.join(' '),
+                        link: deskLink
+                    });
+                }
+            });
+
+            // 3. Parse Articles / Dispatches
+            const articles = [];
+            const articleBlocks = section2.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+            articleBlocks.forEach((block, index) => {
+                const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+                if (lines.length < 3) return;
+
+                const headerMatch = lines[0].match(/^(\d{2})\s+(.+)$/);
+                if (!headerMatch) return;
+
+                const deskNumber = headerMatch[1];
+                const category = headerMatch[2].trim();
+                let date = '';
+                let tags = [];
+                let flags = [];
+                let title = '';
+                let description = '';
+                let explicitLink = '';
+                let byline = 'By Mannanthala Mornings';
+                let readTime = '5 min read';
+
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i];
+                    if (/^tags:/i.test(line)) {
+                        tags = line.replace(/^tags:\s*/i, '').split(',').map(t => t.trim()).filter(Boolean);
+                    } else if (/^flags:/i.test(line)) {
+                        flags = line.replace(/^flags:\s*/i, '').split(',').map(f => f.trim().toLowerCase()).filter(Boolean);
+                    } else if (/^title:/i.test(line)) {
+                        title = line.replace(/^title:\s*/i, '').trim();
+                    } else if (/^description:/i.test(line)) {
+                        description = line.replace(/^description:\s*/i, '').trim();
+                    } else if (/^link:/i.test(line)) {
+                        explicitLink = line.replace(/^link:\s*/i, '').trim();
+                    } else if (/^by\s+/i.test(line)) {
+                        byline = line.replace(/Mannanthala Morning(?!s)/gi, 'Mannanthala Mornings').trim();
+                    } else if (/min\s+read/i.test(line)) {
+                        readTime = line;
+                    } else if (/^read\b/i.test(line) || line === '→') {
+                        continue;
+                    } else if (!date && /[A-Za-z]{3,}\s+\d{1,2},?\s+\d{4}/.test(line)) {
+                        date = line;
+                    }
+                }
+
+                if (!title) return;
+                const link = explicitLink || `articles/${slugify(title)}.html`;
+                const deskNumInt = parseInt(deskNumber, 10);
+                const accent = (deskNumInt % 2 === 0) ? 'forest' : 'terracotta';
+                const parsedTimestamp = date ? Date.parse(date) : 0;
+
+                articles.push({
+                    id: `dispatch-${index + 1}`,
+                    deskNumber,
+                    categoryOrder: deskNumInt,
+                    category,
+                    date: date || 'Recent',
+                    timestamp: Number.isNaN(parsedTimestamp) ? 0 : parsedTimestamp,
+                    tags,
+                    flags,
+                    title,
+                    description,
+                    link,
+                    byline,
+                    readTime,
+                    accent
+                });
+            });
+
+            // Default sort: global newest-first by parsed date
+            articles.sort((a, b) => b.timestamp - a.timestamp);
+
+            return { categories, desks, articles };
+        }
+
+        /**
+         * Render the top category filter navigation bar from data.txt categories.
+         */
+        function renderFilterNav() {
+            const navEl = document.getElementById('filter-nav');
+            if (!navEl) return;
+
+            const allCats = ['All', ...CATEGORIES];
+            navEl.innerHTML = allCats.map(cat => {
+                const isActive = cat === ACTIVE_CATEGORY;
+                const activeClasses = isActive
+                    ? 'bg-ink text-paper'
+                    : 'text-ink-muted hover:text-ink hover:bg-paper-warm';
+                return `
+                    <li>
+                        <button type="button" data-category="${cat}" class="filter-btn px-3 py-1.5 text-xs uppercase tracking-[0.14em] font-medium rounded-sm transition-colors ${activeClasses}">
+                            ${cat}
+                        </button>
+                    </li>
+                `;
+            }).join('');
+
+            navEl.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => selectCategory(btn.dataset.category));
+            });
+        }
+
+        /**
+         * Render the Featured Lead Dispatch hero section.
+         */
+        function renderFeatured(article) {
+            const section = document.getElementById('featured-section');
+            if (!article) {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+
+            document.getElementById('featured-graphic-link').href = article.link;
+            document.getElementById('featured-title-link').href = article.link;
+            document.getElementById('featured-title-link').textContent = article.title;
+            document.getElementById('featured-read-link').href = article.link;
+            document.getElementById('featured-badge').innerHTML = `Featured &middot; ${article.category}`;
+            document.getElementById('featured-readtime').textContent = article.readTime;
+            document.getElementById('featured-description').textContent = article.description;
+            document.getElementById('featured-byline').innerHTML = `<span class="font-medium text-ink">${article.byline}</span> &middot; ${article.date}`;
+
+            const tagsEl = document.getElementById('featured-tags');
+            tagsEl.innerHTML = article.tags
+                .map(t => `<span class="text-[10px] uppercase tracking-wider px-2 py-0.5 bg-paper-warm border border-hairline text-ink-muted rounded-sm">${t}</span>`)
+                .join('');
+        }
+
+        /**
+         * Render The Five Desks directory cards and footer quick links.
+         */
+        function renderDesks() {
+            const desksGrid = document.getElementById('desks-grid');
+            const footerList = document.getElementById('footer-desks-list');
+
+            if (desksGrid) {
+                desksGrid.innerHTML = DESKS.map(desk => `
+                    <a href="${desk.link}" class="group border border-hairline bg-paper hover:bg-paper-warm p-6 rounded-sm transition-colors flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs font-mono text-terracotta font-semibold mb-2">${desk.number}</div>
+                            <h4 class="font-serif text-2xl font-bold text-ink group-hover:text-terracotta transition-colors">${desk.title}</h4>
+                            <p class="mt-2.5 text-sm text-ink-muted leading-relaxed font-light">${desk.description}</p>
+                        </div>
+                        <div class="mt-5 pt-3 border-t border-hairline/70 flex items-center justify-between text-xs font-medium uppercase tracking-[0.14em] text-forest group-hover:text-terracotta transition-colors">
+                            <span>Explore Desk</span>
+                            <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                        </div>
+                    </a>
+                `).join('');
+            }
+
+            if (footerList) {
+                footerList.innerHTML = DESKS.map(desk => `
+                    <li><a href="${desk.link}" class="hover:text-terracotta transition-colors">${desk.number} ${desk.title}</a></li>
+                `).join('');
+            }
+        }
+
+        /**
+         * Render small pill badges for Flags (Featured, Must Read, Top Rated, etc.)
+         */
+        function renderFlagPills(flags = []) {
+            if (!flags.length) return '';
+            return flags.map(flag => {
+                if (flag === 'featured') {
+                    return `<span class="text-[9px] uppercase tracking-widest px-1.5 py-0.5 bg-terracotta text-paper rounded-sm font-semibold">Featured</span>`;
+                }
+                if (flag === 'must read') {
+                    return `<span class="text-[9px] uppercase tracking-widest px-1.5 py-0.5 bg-ink text-paper rounded-sm font-semibold">Must Read</span>`;
+                }
+                if (flag === 'top rated') {
+                    return `<span class="text-[9px] uppercase tracking-widest px-1.5 py-0.5 bg-forest text-paper rounded-sm font-semibold">Top Rated</span>`;
+                }
+                return `<span class="text-[9px] uppercase tracking-widest px-1.5 py-0.5 bg-paper-warm border border-hairline text-ink rounded-sm font-semibold">${flag}</span>`;
+            }).join('');
+        }
+
+        /**
+         * Render the Must Read and Top Rated curated editorial boxes from Flags.
+         */
+        function renderCuratedHighlights() {
+            const section = document.getElementById('curated-highlights-section');
+            const mustReadBox = document.getElementById('must-read-box');
+            const topRatedBox = document.getElementById('top-rated-box');
+            const mustReadList = document.getElementById('must-read-list');
+            const topRatedList = document.getElementById('top-rated-list');
+
+            const mustReads = ARTICLES.filter(a => a.flags.includes('must read'));
+            const topRated = ARTICLES.filter(a => a.flags.includes('top rated'));
+
+            if (!mustReads.length && !topRated.length) {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+
+            const renderMiniCard = (article) => `
+                <article class="group border-b border-hairline/70 last:border-b-0 pb-4 last:pb-0">
+                    <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] mb-1.5">
+                        <span class="font-semibold ${article.accent === 'forest' ? 'text-forest' : 'text-terracotta'}">${article.deskNumber} ${article.category}</span>
+                        <span class="text-ink-muted">${article.date}</span>
+                    </div>
+                    <h4 class="font-serif text-lg font-bold text-ink leading-snug group-hover:text-terracotta transition-colors">
+                        <a href="${article.link}">${article.title}</a>
+                    </h4>
+                    <div class="mt-2 flex items-center justify-between text-xs text-ink-muted">
+                        <span>${article.readTime}</span>
+                        <a href="${article.link}" class="font-medium text-ink hover:text-forest transition-colors inline-flex items-center gap-1">
+                            Read <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                        </a>
+                    </div>
+                </article>
+            `;
+
+            if (mustReads.length) {
+                mustReadBox.classList.remove('hidden');
+                mustReadList.innerHTML = mustReads.map(renderMiniCard).join('');
+            } else {
+                mustReadBox.classList.add('hidden');
+            }
+
+            if (topRated.length) {
+                topRatedBox.classList.remove('hidden');
+                topRatedList.innerHTML = topRated.map(renderMiniCard).join('');
+            } else {
+                topRatedBox.classList.add('hidden');
+            }
+        }
+
+        function renderArticles(category = 'All') {
+            ACTIVE_CATEGORY = category;
+            const featuredId = FEATURED_ARTICLE ? FEATURED_ARTICLE.id : null;
+            const filtered = ARTICLES.filter(article => {
+                if (category === 'All') return article.id !== featuredId;
+                return article.category.toLowerCase() === category.toLowerCase();
+            });
+
+            // Apply selected sort order
+            filtered.sort((a, b) => {
+                if (SORT_MODE === 'category') {
+                    if (a.categoryOrder !== b.categoryOrder) return a.categoryOrder - b.categoryOrder;
+                    return b.timestamp - a.timestamp;
+                }
+                return b.timestamp - a.timestamp;
+            });
+
+            gridEl.innerHTML = '';
+            countEl.textContent = filtered.length;
+            filterLabelEl.textContent = category === 'All' ? '' : `— ${category}`;
+
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            filtered.forEach(article => {
+                const badgeColor = article.accent === 'forest' ? 'text-forest' : 'text-terracotta';
+                const flagsHtml = renderFlagPills(article.flags);
+                const tagsHtml = article.tags.length
+                    ? `<div class="mt-3 flex flex-wrap gap-1.5">${article.tags.map(t => `<span class="text-[10px] uppercase tracking-wider px-2 py-0.5 bg-paper-warm border border-hairline text-ink-muted rounded-sm">${t}</span>`).join('')}</div>`
+                    : '';
+
+                const card = document.createElement('article');
+                card.className = 'flex flex-col justify-between border-t border-hairline pt-5 group';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] mb-2">
+                            <span class="font-semibold ${badgeColor}">${article.deskNumber} ${article.category}</span>
+                            <span class="text-ink-muted">${article.date}</span>
+                        </div>
+                        ${flagsHtml ? `<div class="flex flex-wrap gap-1.5 mb-2.5">${flagsHtml}</div>` : ''}
+                        <h4 class="font-serif text-xl sm:text-2xl font-bold text-ink leading-snug group-hover:text-terracotta transition-colors">
+                            <a href="${article.link}">${article.title}</a>
+                        </h4>
+                        ${tagsHtml}
+                        <p class="mt-3 text-sm text-ink-muted leading-relaxed font-light">
+                            ${article.description}
+                        </p>
+                    </div>
+                    <div class="mt-5 pt-3 border-t border-hairline/60 flex items-center justify-between text-xs text-ink-muted">
+                        <span>${article.byline} &middot; ${article.readTime}</span>
+                        <a href="${article.link}" class="font-medium text-ink hover:text-forest transition-colors flex items-center gap-1 whitespace-nowrap ml-2">
+                            Read <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                        </a>
+                    </div>
+                `;
+                gridEl.appendChild(card);
+            });
+        }
+
+        function selectCategory(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.category === category) {
+                    btn.classList.add('bg-ink', 'text-paper');
+                    btn.classList.remove('text-ink-muted', 'hover:text-ink', 'hover:bg-paper-warm');
+                } else {
+                    btn.classList.remove('bg-ink', 'text-paper');
+                    btn.classList.add('text-ink-muted', 'hover:text-ink', 'hover:bg-paper-warm');
+                }
+            });
+            renderArticles(category);
+            if (category !== 'All') {
+                document.getElementById('dispatches').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        /**
+         * Load external data.txt with graceful fallback for local file:// previews.
+         */
+        async function loadPublicationData() {
+            const sourceBadge = document.getElementById('data-source-badge');
+            let rawText = FALLBACK_DATA_TXT;
+
+            try {
+                const response = await fetch('data.txt', { cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                rawText = await response.text();
+                sourceBadge.textContent = 'Source: data.txt';
+            } catch (err) {
+                console.warn('Could not fetch external data.txt; using built-in fallback.', err);
+                sourceBadge.textContent = 'Source: fallback preview';
+            }
+
+            const parsed = parseDataTxt(rawText);
+            CATEGORIES = parsed.categories;
+            DESKS = parsed.desks;
+            ARTICLES = parsed.articles;
+
+            // Featured hero: first article flagged 'featured', fallback to newest article
+            FEATURED_ARTICLE = ARTICLES.find(a => a.flags.includes('featured')) || ARTICLES[0] || null;
+
+            renderFilterNav();
+            renderFeatured(FEATURED_ARTICLE);
+            renderCuratedHighlights();
+            renderDesks();
+            renderArticles('All');
+        }
+
+        // Sort mode toggle buttons
+        const sortDateBtn = document.getElementById('sort-date-btn');
+        const sortCategoryBtn = document.getElementById('sort-category-btn');
+
+        function setSortMode(mode) {
+            SORT_MODE = mode;
+            if (mode === 'date') {
+                sortDateBtn.classList.add('bg-ink', 'text-paper');
+                sortDateBtn.classList.remove('text-ink-muted');
+                sortCategoryBtn.classList.remove('bg-ink', 'text-paper');
+                sortCategoryBtn.classList.add('text-ink-muted');
+            } else {
+                sortCategoryBtn.classList.add('bg-ink', 'text-paper');
+                sortCategoryBtn.classList.remove('text-ink-muted');
+                sortDateBtn.classList.remove('bg-ink', 'text-paper');
+                sortDateBtn.classList.add('text-ink-muted');
+            }
+            renderArticles(ACTIVE_CATEGORY);
+        }
+
+        sortDateBtn.addEventListener('click', () => setSortMode('date'));
+        sortCategoryBtn.addEventListener('click', () => setSortMode('category'));
+
+        // Copy data.txt template button (safe clipboard method)
+        document.getElementById('copy-template-btn').addEventListener('click', function() {
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = FALLBACK_DATA_TXT;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextarea);
+            this.textContent = 'Copied!';
+            setTimeout(() => { this.textContent = 'Copy Template'; }, 2000);
+        });
+
+        // Simple Newsletter Feedback
+        document.getElementById('newsletter-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            document.getElementById('newsletter-msg').classList.remove('hidden');
+            this.reset();
+        });
+
+        // Initialize on load
+        loadPublicationData();
+    </script>
+</body>
+</html>
