@@ -436,30 +436,62 @@
           });
         });
 
-        const tcsCreditApplied = Math.min(totalPerqTaxInr, totalTcsInr);
-        const balanceAdvanceTax = Math.max(0, totalPerqTaxInr - tcsCreditApplied);
-
-        events.push({
-          id: "adv_tax_mar",
-          date: `${runningFy.endYear}-03-15`,
-          label: "Balance Perquisite Advance Tax (Minor Head 100, net of TCS credit)",
-          remittanceInr: 0,
-          tcsInr: 0,
-          gstInr: 0,
-          feesInr: 0,
-          advTaxInr: balanceAdvanceTax,
+        // Group exercise events by Indian Financial Year (Apr 1 - Mar 31)
+        const fyMap = new Map();
+        events.forEach((ev) => {
+          if (!ev.qty) return;
+          const parts = String(ev.date || "").split("-");
+          if (parts.length !== 3) return;
+          const y = Number(parts[0]);
+          const m = Number(parts[1]);
+          const fyEndYear = m >= 4 ? y + 1 : y;
+          const prev = fyMap.get(fyEndYear) || { perqTaxInr: 0, tcsInr: 0 };
+          prev.perqTaxInr += ev.perqTaxInr || 0;
+          prev.tcsInr += ev.tcsInr || 0;
+          fyMap.set(fyEndYear, prev);
         });
 
-        events.push({
-          id: "itr_jul",
-          date: `${runningFy.endYear}-07-31`,
-          label: "ITR-2 / Schedule FA Filing Deadline (No cash outflow; verify TCS refund)",
-          remittanceInr: 0,
-          tcsInr: 0,
-          gstInr: 0,
-          feesInr: 0,
-          advTaxInr: 0,
-        });
+        let totalBalanceAdvanceTax = 0;
+        let totalTcsCreditApplied = 0;
+
+        Array.from(fyMap.keys())
+          .sort((a, b) => a - b)
+          .forEach((fyEndYear) => {
+            const agg = fyMap.get(fyEndYear);
+            const fyLabel = `FY ${fyEndYear - 1}-${String(fyEndYear).slice(-2)}`;
+            const credit = Math.min(agg.perqTaxInr, agg.tcsInr);
+            const balAdv = Math.max(0, agg.perqTaxInr - credit);
+            totalTcsCreditApplied += credit;
+            totalBalanceAdvanceTax += balAdv;
+
+            events.push({
+              id: `adv_tax_${fyEndYear}`,
+              date: `${fyEndYear}-03-15`,
+              label: `${fyLabel} Balance Perquisite Advance Tax (Minor Head 100, net of ${fmtInr(credit)} TCS credit)`,
+              remittanceInr: 0,
+              tcsInr: 0,
+              gstInr: 0,
+              feesInr: 0,
+              advTaxInr: balAdv,
+            });
+
+            events.push({
+              id: `itr_${fyEndYear}`,
+              date: `${fyEndYear}-07-31`,
+              label: `${fyLabel} ITR-2 / Schedule FA Filing Deadline (Verify TCS refund if any)`,
+              remittanceInr: 0,
+              tcsInr: 0,
+              gstInr: 0,
+              feesInr: 0,
+              advTaxInr: 0,
+            });
+          });
+
+        // Sort chronologically by date
+        events.sort((a, b) => toUtcDays(a.date) - toUtcDays(b.date));
+
+        const tcsCreditApplied = totalTcsCreditApplied;
+        const balanceAdvanceTax = totalBalanceAdvanceTax;
 
         let cumOutflow = 0;
         const enrichedCashflows = events.map((ev) => {
