@@ -1,3 +1,5 @@
+esop_calculator_final.html
+100%
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -203,6 +205,7 @@
 
     function App() {
       const [activeTab, setActiveTab] = useState("cashflow");
+      const [kpiScope, setKpiScope] = useState("fy"); // "fy" (running FY default) | "overall"
       const [allocations, setAllocations] = useState(INITIAL_ALLOCATIONS);
       const [exercises, setExercises] = useState(INITIAL_EXERCISES);
       const [cutoffDate, setCutoffDate] = useState("2030-12-31");
@@ -222,8 +225,8 @@
 
       // Projections
       const [basePrice2026, setBasePrice2026] = useState(10.2);
-      const [exitFx, setExitFx] = useState(92.4);
-      const [customCagrPct, setCustomCagrPct] = useState(32);
+      const [exitFx, setExitFx] = useState(101.5);
+      const [customCagrPct, setCustomCagrPct] = useState(50);
 
       // Overview section
       const [overviewTab, setOverviewTab] = useState("net");
@@ -235,6 +238,23 @@
       const [newEx, setNewEx] = useState({ exCount: "Ex_2031", date: "2031-12-31", shares: 500, fmvUsd: 3.84 });
 
       const fmtInr = formatINRCompact;
+
+      // Running Indian Financial Year (Apr 1 - Mar 31) based on today (Dec 19, 2026 -> FY 2026-27)
+      const runningFy = useMemo(() => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth() + 1; // 1-12
+        const startYear = m >= 4 ? y : y - 1;
+        const endYear = startYear + 1;
+        return {
+          label: `FY ${startYear}-${String(endYear).slice(-2)}`,
+          start: `${startYear}-04-01`,
+          end: `${endYear}-03-31`,
+          advTaxDue: `15 Mar ${endYear}`,
+          startYear,
+          endYear,
+        };
+      }, []);
 
       const taxRates = useMemo(() => {
         const tier = TAX_TIERS.find((t) => t.id === taxTierId) || TAX_TIERS[8];
@@ -337,7 +357,7 @@
         if (synced.length > 0) setExercises(synced);
       };
 
-      // FIFO Exercise & Datewise Cashflow Computation
+      // FIFO Exercise & Datewise Cashflow Computation (Overall up to cutoffDate)
       const computation = useMemo(() => {
         const effectiveWireFx = spotFx * (1 + fxMarkupPct / 100);
         const swiftTotalInr = swiftBaseInr * (1 + swiftGstPct / 100);
@@ -356,8 +376,12 @@
 
         const events = [];
         const sortedEx = [...exercises].sort((a, b) => toUtcDays(a.date) - toUtcDays(b.date));
+        const cutoffDays = toUtcDays(cutoffDate);
 
         sortedEx.forEach((ex) => {
+          const exDays = toUtcDays(ex.date);
+          if (!Number.isNaN(cutoffDays) && !Number.isNaN(exDays) && exDays > cutoffDays) return;
+
           let need = Number(ex.shares) || 0;
           let exStrikeUsd = 0;
           let exPerqUsd = 0;
@@ -412,7 +436,7 @@
 
         events.push({
           id: "adv_tax_mar",
-          date: "2027-03-15",
+          date: `${runningFy.endYear}-03-15`,
           label: "Balance Perquisite Advance Tax (Minor Head 100, net of TCS credit)",
           remittanceInr: 0,
           tcsInr: 0,
@@ -423,7 +447,7 @@
 
         events.push({
           id: "itr_jul",
-          date: "2027-07-31",
+          date: `${runningFy.endYear}-07-31`,
           label: "ITR-2 / Schedule FA Filing Deadline (No cash outflow; verify TCS refund)",
           remittanceInr: 0,
           tcsInr: 0,
@@ -461,6 +485,8 @@
       }, [
         allocations,
         exercises,
+        cutoffDate,
+        runningFy.endYear,
         spotFx,
         fxMarkupPct,
         sbiTtRate,
@@ -472,6 +498,51 @@
         correspUsd,
         taxRates.perqEffRate,
       ]);
+
+      // Running FY KPI Metrics (April 1 to March 31)
+      const fyKpi = useMemo(() => {
+        const startD = toUtcDays(runningFy.start);
+        const endD = toUtcDays(runningFy.end);
+        const fyEvents = computation.exerciseEvents.filter((e) => {
+          const d = toUtcDays(e.date);
+          return !Number.isNaN(d) && d >= startD && d <= endD;
+        });
+
+        const remittanceInr = fyEvents.reduce((s, e) => s + e.remittanceInr, 0);
+        const tcsInr = fyEvents.reduce((s, e) => s + e.tcsInr, 0);
+        const gstInr = fyEvents.reduce((s, e) => s + e.gstInr, 0);
+        const feesInr = fyEvents.reduce((s, e) => s + e.feesInr, 0);
+        const perqTaxInr = fyEvents.reduce((s, e) => s + e.perqTaxInr, 0);
+        const shares = fyEvents.reduce((s, e) => s + e.qty, 0);
+        const costBasisUsd = fyEvents.reduce((s, e) => s + e.qty * e.fmvUsd, 0);
+
+        const advTax = Math.max(0, perqTaxInr - Math.min(perqTaxInr, tcsInr));
+        const totalCashOutflow = remittanceInr + tcsInr + gstInr + feesInr + advTax;
+        const tcsAdjustedCostInr = remittanceInr + gstInr + feesInr + perqTaxInr;
+
+        // Custom CAGR valuation in Dec 2030 for shares exercised in this running FY
+        const customRate = (Number(customCagrPct) || 0) / 100;
+        const price2030Usd = basePrice2026 * Math.pow(1 + customRate, 4);
+        const grossUsd = shares * price2030Usd;
+        const gainUsd = Math.max(0, grossUsd - costBasisUsd);
+        const ltcgTaxUsd = gainUsd * taxRates.ltcgEffRate;
+        const netInr2030 = (grossUsd - ltcgTaxUsd) * exitFx;
+        const moic = tcsAdjustedCostInr > 0 ? netInr2030 / tcsAdjustedCostInr : 0;
+
+        return {
+          shares,
+          remittanceInr,
+          tcsInr,
+          gstInr,
+          feesInr,
+          perqTaxInr,
+          advTax,
+          totalCashOutflow,
+          tcsAdjustedCostInr,
+          netInr2030,
+          moic,
+        };
+      }, [computation.exerciseEvents, runningFy, customCagrPct, basePrice2026, exitFx, taxRates.ltcgEffRate]);
 
       // Section 4B: 2026–2030 Projections
       const projections = useMemo(() => {
@@ -510,6 +581,29 @@
         taxRates.ltcgEffRate,
       ]);
 
+      // Active KPI values based on selected tab ("fy" or "overall")
+      const activeKpi = kpiScope === "fy"
+        ? {
+            totalCashOutflow: fyKpi.totalCashOutflow,
+            tcsInr: fyKpi.tcsInr,
+            tcsAdjustedCostInr: fyKpi.tcsAdjustedCostInr,
+            advTax: fyKpi.advTax,
+            grossPerqTax: fyKpi.perqTaxInr,
+            net2030: fyKpi.netInr2030,
+            moic: fyKpi.moic,
+            subtitle: `${runningFy.label} (${fyKpi.shares.toLocaleString()} shares)`,
+          }
+        : {
+            totalCashOutflow: computation.totalCashOutflow,
+            tcsInr: computation.totalTcsInr,
+            tcsAdjustedCostInr: computation.tcsAdjustedCostInr,
+            advTax: computation.balanceAdvanceTax,
+            grossPerqTax: computation.totalPerqTaxInr,
+            net2030: projections[4]?.custom?.netInr || 0,
+            moic: projections[4]?.custom?.moic || 0,
+            subtitle: `Overall as of ${cutoffDate} (${computation.totalExercisedShares.toLocaleString()} shares)`,
+          };
+
       // Bottom Overview Data (Custom CAGR progressive compounding)
       const overviewData = useMemo(() => {
         const years = [2026, 2027, 2028, 2029, 2030];
@@ -533,7 +627,6 @@
           const yearEnd = `${yr}-12-31`;
           const salePriceUsd = basePrice2026 * Math.pow(1 + customRate, idx);
 
-          // Allocated up to year
           let cumAllocShares = 0;
           let cumAllocStrikeInr = 0;
           let cumVestedShares = 0;
@@ -560,7 +653,6 @@
           prevVestedShares = cumVestedShares;
           prevVestedStrikeInr = cumVestedStrikeInr;
 
-          // Exercised in this year
           const yrEvents = computation.exerciseEvents.filter(
             (e) => Number(String(e.date || "").split("-")[0]) === yr
           );
@@ -580,7 +672,6 @@
           cumPerqPlusTcsInr += yrPerqPlusTcsInr;
           cumExExpensesInr += yrExExpensesInr;
 
-          // Shares Sold = Cumulative Exercised shares valued at compounded year salePriceUsd
           const cumSoldShares = cumExShares;
           const cumSoldGrossInr = cumSoldShares * salePriceUsd * exitFx;
           const cumGainUsd = Math.max(0, cumSoldShares * salePriceUsd - cumCostBasisUsd);
@@ -632,6 +723,7 @@
         setAllocations(INITIAL_ALLOCATIONS);
         setExercises(INITIAL_EXERCISES);
         setCutoffDate("2030-12-31");
+        setKpiScope("fy");
         setTaxTierId("slab_30_15");
         setSpotFx(92.4);
         setFxMarkupPct(1.5);
@@ -684,7 +776,6 @@
         return m * 1.18 || 1;
       }, [projections, computation.tcsAdjustedCostInr]);
 
-      // Overview chart series config
       const overviewMeta = {
         shares: {
           title: "Shares Breakdown",
@@ -785,28 +876,60 @@
               </div>
             </header>
 
-            {/* KPI Strip */}
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs text-slate-500">Total Cash Outflow (incl. TCS)</div>
-                <div className="text-lg font-bold text-slate-900 mt-1">{fmtInr(computation.totalCashOutflow)}</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">TCS: {fmtInr(computation.totalTcsInr)}</div>
+            {/* KPI Strip with Running FY vs Overall Tabs */}
+            <section className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex rounded-lg border border-slate-300 bg-white overflow-hidden text-xs font-semibold shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => setKpiScope("fy")}
+                    className={`px-3.5 py-1.5 transition-colors ${
+                      kpiScope === "fy"
+                        ? "bg-indigo-600 text-white"
+                        : "bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    Running Financial Year ({runningFy.label})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKpiScope("overall")}
+                    className={`px-3.5 py-1.5 transition-colors border-l border-slate-300 ${
+                      kpiScope === "overall"
+                        ? "bg-slate-900 text-white"
+                        : "bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    Overall (as of {cutoffDate})
+                  </button>
+                </div>
+                <span className="text-xs text-slate-500 font-medium">
+                  Showing: <strong className="text-slate-700">{activeKpi.subtitle}</strong>
+                </span>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs text-slate-500">TCS-Adjusted Cost</div>
-                <div className="text-lg font-bold text-indigo-700 mt-1">{fmtInr(computation.tcsAdjustedCostInr)}</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">Excl. refundable/creditable TCS</div>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs text-slate-500">Adv. Tax (15 Mar 2027)</div>
-                <div className="text-lg font-bold text-amber-700 mt-1">{fmtInr(computation.balanceAdvanceTax)}</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">Gross {fmtInr(computation.totalPerqTaxInr)}</div>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs text-slate-500">Dec 2030 Net ({customCagrPct}% Custom)</div>
-                <div className="text-lg font-bold text-emerald-700 mt-1">{fmtInr(projections[4]?.custom?.netInr || 0)}</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">
-                  MOIC: {(projections[4]?.custom?.moic || 0).toFixed(2)}x
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <div className="text-xs text-slate-500">Total Cash Outflow (incl. TCS)</div>
+                  <div className="text-lg font-bold text-slate-900 mt-1">{fmtInr(activeKpi.totalCashOutflow)}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">TCS: {fmtInr(activeKpi.tcsInr)}</div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <div className="text-xs text-slate-500">TCS-Adjusted Cost</div>
+                  <div className="text-lg font-bold text-indigo-700 mt-1">{fmtInr(activeKpi.tcsAdjustedCostInr)}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Excl. refundable/creditable TCS</div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <div className="text-xs text-slate-500">Adv. Tax ({runningFy.advTaxDue})</div>
+                  <div className="text-lg font-bold text-amber-700 mt-1">{fmtInr(activeKpi.advTax)}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Gross {fmtInr(activeKpi.grossPerqTax)}</div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <div className="text-xs text-slate-500">Dec 2030 Net ({customCagrPct}% Custom)</div>
+                  <div className="text-lg font-bold text-emerald-700 mt-1">{fmtInr(activeKpi.net2030)}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    MOIC: {activeKpi.moic.toFixed(2)}x
+                  </div>
                 </div>
               </div>
             </section>
@@ -1549,5 +1672,4 @@
     }
   </script>
 </body>
-</html>
- 
+</html> 
