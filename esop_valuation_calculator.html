@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESOP Exercise, Cashflow & 2030 Valuation Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <div id="root">
+    <div class="max-w-3xl mx-auto my-12 p-6 bg-white border border-slate-200 rounded-xl shadow-sm">
+      <h1 class="text-lg font-bold text-slate-900">Loading ESOP Calculator…</h1>
+      <p class="text-sm text-slate-600 mt-1">
+        If this message stays visible, check that CDN scripts (Tailwind, React 18, Babel) are reachable in your browser.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Surface runtime or CDN errors immediately instead of leaving a blank screen
+    window.addEventListener("error", function (event) {
+      var root = document.getElementById("root");
+      if (root && root.dataset.mounted !== "true") {
+        root.innerHTML =
+          '<div style="max-width:48rem;margin:3rem auto;padding:1.5rem;background:#fff1f2;border:1px solid #fecdd3;border-radius:0.75rem;color:#881337;font-family:sans-serif;">' +
+          '<h2 style="font-weight:700;margin:0 0 0.5rem;">Startup Error</h2>' +
+          '<pre style="white-space:pre-wrap;font-size:0.85rem;margin:0;">' +
+          String(event.message || "Failed to initialize calculator") +
+          "</pre></div>";
+      }
+    });
+  </script>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // New Tax Regime Slab & Surcharge Tiers (with 4% Health & Education Cess)
+    const TAX_TIERS = [
+      { id: "slab_0", label: "0% Slab (Up to ₹4L / rebate)", baseRate: 0.0, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
+      { id: "slab_5", label: "5% Slab (₹4L–₹8L, no surcharge)", baseRate: 0.05, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
+      { id: "slab_10", label: "10% Slab (₹8L–₹12L, no surcharge)", baseRate: 0.10, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
+      { id: "slab_15", label: "15% Slab (₹12L–₹16L, no surcharge)", baseRate: 0.15, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
+      { id: "slab_20", label: "20% Slab (₹16L–₹20L, no surcharge)", baseRate: 0.20, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
+      { id: "slab_25", label: "25% Slab (₹20L–₹24L, no surcharge)", baseRate: 0.25, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
+      { id: "slab_30_0", label: "30% Slab (₹24L–₹50L, 0% surcharge)", baseRate: 0.30, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
+      { id: "slab_30_10", label: "30% Slab (₹50L–₹1Cr, 10% surcharge)", baseRate: 0.30, surcharge: 0.10, ltcgCapSurcharge: 0.10 },
+      { id: "slab_30_15", label: "30% Slab (₹1Cr–₹2Cr, 15% surcharge)", baseRate: 0.30, surcharge: 0.15, ltcgCapSurcharge: 0.15 },
+      { id: "slab_30_25", label: "30% Slab (>₹2Cr, 25% cap perq / 15% LTCG)", baseRate: 0.30, surcharge: 0.25, ltcgCapSurcharge: 0.15 },
+    ];
+
+    const INITIAL_ALLOCATIONS = [
+      { id: "G1", series: "G1", grantDate: "2023-08-17", shares: 20093, strikeUsd: 2.52 },
+      { id: "G2", series: "G2", grantDate: "2024-09-07", shares: 497, strikeUsd: 2.49 },
+      { id: "G3", series: "G3", grantDate: "2025-11-02", shares: 1990, strikeUsd: 2.49 },
+      { id: "G4", series: "G4", grantDate: "2026-07-18", shares: 4171, strikeUsd: 3.54 },
+    ];
+
+    const INITIAL_EXERCISES = [
+      { id: "Ex_1", exCount: "Ex_1", date: "2026-12-28", shares: 18226, fmvUsd: 3.84 },
+    ];
+
+    const DOC_CHECKLIST = [
+      {
+        id: "fmv",
+        title: "Rule 15 Merchant Banker FMV Certificate",
+        deadline: "Prior to Exercise (<= 180 days)",
+        procedure: "Obtain Category I Merchant Banker valuation supporting FMV (default US$3.84) for perquisite & capital gains cost-basis audit.",
+        url: "https://incometaxindia.gov.in",
+      },
+      {
+        id: "lrs",
+        title: "RBI LRS Form A2 & Self-Declaration",
+        deadline: "On Remittance Date",
+        procedure: "Submit Form A2 and cumulative FY LRS declaration to AD Category-I bank to verify ₹10,00,000 TCS threshold and annual limit.",
+        url: "https://www.rbi.org.in/Scripts/NotificationUser.aspx",
+      },
+      {
+        id: "purpose",
+        title: "Purpose Code Confirmation (S0021 / S0001)",
+        deadline: "On Remittance Date",
+        procedure: "Confirm foreign equity/ESOP remittance purpose code with your AD bank FX desk before executing SWIFT wire.",
+        url: "https://www.rbi.org.in",
+      },
+      {
+        id: "form15",
+        title: "Form 15CA / 15CB & Bank FX Check",
+        deadline: "Before Wire Release",
+        procedure: "Confirm CA-certified Form 15CB or Part-D/A Form 15CA requirements with your bank for outward exercise remittance.",
+        url: "https://www.incometax.gov.in",
+      },
+      {
+        id: "swift",
+        title: "SWIFT MT103, Rule 32(2)(b) GST Invoice & TCS Receipt",
+        deadline: "Within 7 Days of Wire",
+        procedure: "Archive MT103, GST invoice on currency conversion, and Form 27D / AIS TCS credit for tax reconciliation.",
+        url: "https://www.cbic.gov.in",
+      },
+      {
+        id: "advtax",
+        title: "Advance Tax Payment (Minor Head 100)",
+        deadline: "By 15 March 2027",
+        procedure: "Pay balance perquisite tax net of payroll TDS and LRS TCS credit via e-Pay Tax. (31 Jul is ITR-2 filing, not advance tax.)",
+        url: "https://eportal.incometax.gov.in",
+      },
+      {
+        id: "schedfa",
+        title: "Schedule FA Disclosure in ITR-2 / ITR-3",
+        deadline: "By 31 July 2027",
+        procedure: "Report acquisition date, peak balance, and closing balance of foreign ESOP shares under Schedule FA.",
+        url: "https://www.incometax.gov.in",
+      },
+    ];
+
+    function toUtcDays(dateStr) {
+      const parts = String(dateStr || "").split("-");
+      if (parts.length !== 3) return NaN;
+      const y = Number(parts[0]);
+      const m = Number(parts[1]) - 1;
+      const d = Number(parts[2]);
+      return Date.UTC(y, m, d) / 86400000;
+    }
+
+    // Daily vesting @ 25% per year => 4-year pro-rata (1461 days), clamped [0, 1]
+    function vestedFractionDaily25(grantDateStr, asOfDateStr) {
+      const g = toUtcDays(grantDateStr);
+      const a = toUtcDays(asOfDateStr);
+      if (Number.isNaN(g) || Number.isNaN(a) || a <= g) return 0;
+      const fullVestDays = 365.25 * 4;
+      return Math.min(1, Math.max(0, (a - g) / fullVestDays));
+    }
+
+    // CBIC Rule 32(2)(b) GST on currency conversion (18% on slabbed taxable value)
+    function calcRule32Gst(inrAmount) {
+      if (inrAmount <= 0) return 0;
+      let taxableValue = 0;
+      if (inrAmount <= 100000) {
+        taxableValue = Math.max(250, 0.01 * inrAmount);
+      } else if (inrAmount <= 1000000) {
+        taxableValue = 1000 + 0.005 * (inrAmount - 100000);
+      } else {
+        taxableValue = Math.min(60000, 5500 + 0.001 * (inrAmount - 1000000));
+      }
+      return taxableValue * 0.18;
+    }
+
+    // Default compact INR formatter: Cr / L / K
+    function formatINRCompact(val) {
+      const n = Number.isFinite(val) ? val : 0;
+      const sign = n < 0 ? "-" : "";
+      const abs = Math.abs(n);
+      if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)} Cr`;
+      if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)} L`;
+      if (abs >= 1000) return `${sign}₹${(abs / 1000).toFixed(1)} K`;
+      return `${sign}₹${Math.round(abs).toLocaleString("en-IN")}`;
+    }
+
+    function formatUSD(val) {
+      const n = Number.isFinite(val) ? val : 0;
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 2,
+      }).format(n);
+    }
+
+    class ErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { error: null };
+      }
+      static getDerivedStateFromError(error) {
+        return { error };
+      }
+      render() {
+        if (this.state.error) {
+          return (
+            <div className="max-w-3xl mx-auto my-10 p-6 bg-rose-50 border border-rose-200 rounded-xl text-rose-900">
+              <h2 className="font-bold text-lg">Renderer Fallback</h2>
+              <p className="text-sm mt-1">{String(this.state.error.message || this.state.error)}</p>
+            </div>
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    function App() {
+      const [activeTab, setActiveTab] = useState("cashflow");
+
+      // Schedules & cutoff
+      const [allocations, setAllocations] = useState(INITIAL_ALLOCATIONS);
+      const [exercises, setExercises] = useState(INITIAL_EXERCISES);
+      const [cutoffDate, setCutoffDate] = useState("2030-12-31");
+
+      // New Regime Tax & Remittance Assumptions
+      const [taxTierId, setTaxTierId] = useState("slab_30_15");
+      const [spotFx, setSpotFx] = useState(92.4);
+      const [fxMarkupPct, setFxMarkupPct] = useState(1.5);
+      const [sbiTtRate, setSbiTtRate] = useState(91.8);
+      const [priorLrsUsed, setPriorLrsUsed] = useState(0);
+      const [tcsThreshold, setTcsThreshold] = useState(1000000);
+      const [tcsRatePct, setTcsRatePct] = useState(20);
+      const [swiftBaseInr, setSwiftBaseInr] = useState(1000);
+      const [swiftGstPct, setSwiftGstPct] = useState(18);
+      const [correspUsd, setCorrespUsd] = useState(25);
+      const [holdingPeriodMet, setHoldingPeriodMet] = useState(true);
+
+      // Projections
+      const [basePrice2026, setBasePrice2026] = useState(10.2);
+      const [exitFx, setExitFx] = useState(92.4);
+      const [customCagrPct, setCustomCagrPct] = useState(32);
+
+      // Checklist & row drafts
+      const [checkedDocs, setCheckedDocs] = useState({});
+      const [newAlloc, setNewAlloc] = useState({ series: "G5", grantDate: "2026-10-01", shares: 1000, strikeUsd: 3.6 });
+      const [newEx, setNewEx] = useState({ exCount: "Ex_2", date: "2027-06-15", shares: 500, fmvUsd: 3.84 });
+
+      // Always format INR as Cr / L / K
+      const fmtInr = formatINRCompact;
+
+      const taxRates = useMemo(() => {
+        const tier = TAX_TIERS.find((t) => t.id === taxTierId) || TAX_TIERS[8];
+        const perqEffRate = tier.baseRate * (1 + tier.surcharge) * 1.04;
+        const ltcgBase = holdingPeriodMet ? 0.125 : tier.baseRate;
+        const ltcgSurcharge = holdingPeriodMet ? tier.ltcgCapSurcharge : tier.surcharge;
+        const ltcgEffRate = ltcgBase * (1 + ltcgSurcharge) * 1.04;
+        return { tier, perqEffRate, ltcgEffRate };
+      }, [taxTierId, holdingPeriodMet]);
+
+      const vestingRows = useMemo(() => {
+        return allocations.map((a) => {
+          const frac = vestedFractionDaily25(a.grantDate, cutoffDate);
+          const vestedShares = (Number(a.shares) || 0) * frac;
+          return { ...a, vestedPct: frac * 100, vestedShares };
+        });
+      }, [allocations, cutoffDate]);
+
+      const totalGrantedShares = useMemo(
+        () => allocations.reduce((s, a) => s + (Number(a.shares) || 0), 0),
+        [allocations]
+      );
+      const totalVestedShares = useMemo(
+        () => vestingRows.reduce((s, r) => s + r.vestedShares, 0),
+        [vestingRows]
+      );
+
+      // Year-wise exercisable shares up to cutoffDate
+      // Shows Year | Vested Total | Exercised | Exercisable Balance | New Ex
+      const yearWiseExercisable = useMemo(() => {
+        const cutoffYear = Number(String(cutoffDate || "2030-12-31").split("-")[0]);
+        if (Number.isNaN(cutoffYear)) return [];
+        const startYear = Math.min(2026, cutoffYear);
+
+        let prevCumVested = 0;
+        const rows = [];
+
+        for (let y = startYear; y <= cutoffYear; y++) {
+          const yearEnd = `${y}-12-31`;
+          const effDate = toUtcDays(yearEnd) > toUtcDays(cutoffDate) ? cutoffDate : yearEnd;
+
+          let cumVested = 0;
+          allocations.forEach((a) => {
+            const frac = vestedFractionDaily25(a.grantDate, effDate);
+            const vSh = (Number(a.shares) || 0) * frac;
+            cumVested += vSh;
+          });
+
+          const vestedTotalRounded = Math.round(cumVested);
+          const exercisedUpToYear = exercises.reduce((sum, ex) => {
+            return toUtcDays(ex.date) <= toUtcDays(effDate) ? sum + (Number(ex.shares) || 0) : sum;
+          }, 0);
+
+          const newlyVested = Math.max(0, cumVested - prevCumVested);
+          prevCumVested = cumVested;
+
+          const exercisableBalance = Math.max(0, vestedTotalRounded - Math.round(exercisedUpToYear));
+
+          rows.push({
+            year: y,
+            asOfDate: effDate,
+            vestedTotal: vestedTotalRounded,
+            exercised: Math.round(exercisedUpToYear),
+            exercisableBalance,
+            newEx: Math.round(newlyVested),
+          });
+        }
+        return rows;
+      }, [allocations, exercises, cutoffDate]);
+
+      const syncYearWiseExercises = () => {
+        const synced = yearWiseExercisable
+          .filter((r) => r.newEx >= 1)
+          .map((r, i) => ({
+            id: `YW_${r.year}_${i}`,
+            exCount: `Ex_${r.year}`,
+            date: r.asOfDate,
+            shares: r.newEx,
+            fmvUsd: 3.84,
+          }));
+        if (synced.length > 0) setExercises(synced);
+      };
+
+      // Inline update handler for Exercise Schedule bottom table (Shares Exercised & FMV)
+      const updateExerciseField = (id, field, value) => {
+        const numVal = Number(value);
+        setExercises((prev) =>
+          prev.map((row) =>
+            row.id === id
+              ? { ...row, [field]: Number.isFinite(numVal) && numVal >= 0 ? numVal : 0 }
+              : row
+          )
+        );
+      };
+
+      // FIFO Exercise & Datewise Cashflow Computation
+      const computation = useMemo(() => {
+        const effectiveWireFx = spotFx * (1 + fxMarkupPct / 100);
+        const swiftTotalInr = swiftBaseInr * (1 + swiftGstPct / 100);
+        const correspInr = correspUsd * effectiveWireFx;
+
+        const pool = allocations.map((a) => ({ ...a, remaining: Number(a.shares) || 0 }));
+        let cumulativeLrs = Number(priorLrsUsed) || 0;
+        let totalExercisedShares = 0;
+        let totalExerciseUsd = 0;
+        let totalExerciseInr = 0;
+        let totalRule32GstInr = 0;
+        let totalFeesInr = 0;
+        let totalTcsInr = 0;
+        let totalPerqTaxInr = 0;
+        let totalCostBasisUsd = 0;
+
+        const events = [];
+        const sortedEx = [...exercises].sort((a, b) => toUtcDays(a.date) - toUtcDays(b.date));
+
+        sortedEx.forEach((ex) => {
+          let need = Number(ex.shares) || 0;
+          let exStrikeUsd = 0;
+          let exPerqUsd = 0;
+          for (const lot of pool) {
+            if (need <= 0) break;
+            const take = Math.min(lot.remaining, need);
+            if (take > 0) {
+              lot.remaining -= take;
+              need -= take;
+              exStrikeUsd += take * (Number(lot.strikeUsd) || 0);
+              exPerqUsd += take * Math.max(0, (Number(ex.fmvUsd) || 0) - (Number(lot.strikeUsd) || 0));
+            }
+          }
+          const qty = (Number(ex.shares) || 0) - need;
+          const remittanceInr = exStrikeUsd * effectiveWireFx;
+          const gstInr = calcRule32Gst(remittanceInr);
+          const feesInr = swiftTotalInr + correspInr;
+
+          const prevEx = Math.max(0, cumulativeLrs - tcsThreshold);
+          cumulativeLrs += remittanceInr;
+          const newEx = Math.max(0, cumulativeLrs - tcsThreshold);
+          const tcsInr = Math.max(0, newEx - prevEx) * (tcsRatePct / 100);
+
+          const perqTaxInr = exPerqUsd * sbiTtRate * taxRates.perqEffRate;
+
+          totalExercisedShares += qty;
+          totalExerciseUsd += exStrikeUsd;
+          totalExerciseInr += remittanceInr;
+          totalRule32GstInr += gstInr;
+          totalFeesInr += feesInr;
+          totalTcsInr += tcsInr;
+          totalPerqTaxInr += perqTaxInr;
+          totalCostBasisUsd += qty * (Number(ex.fmvUsd) || 0);
+
+          events.push({
+            id: ex.id,
+            date: ex.date,
+            label: `${ex.exCount} — Exercise Wire (${qty.toFixed(0)} sh @ $${Number(ex.fmvUsd).toFixed(2)} FMV)`,
+            remittanceInr,
+            tcsInr,
+            gstInr,
+            feesInr,
+            advTaxInr: 0,
+          });
+        });
+
+        const tcsCreditApplied = Math.min(totalPerqTaxInr, totalTcsInr);
+        const balanceAdvanceTax = Math.max(0, totalPerqTaxInr - tcsCreditApplied);
+
+        events.push({
+          id: "adv_tax_mar",
+          date: "2027-03-15",
+          label: "Balance Perquisite Advance Tax (Minor Head 100, net of TCS credit)",
+          remittanceInr: 0,
+          tcsInr: 0,
+          gstInr: 0,
+          feesInr: 0,
+          advTaxInr: balanceAdvanceTax,
+        });
+
+        events.push({
+          id: "itr_jul",
+          date: "2027-07-31",
+          label: "ITR-2 / Schedule FA Filing Deadline (No cash outflow; verify TCS refund)",
+          remittanceInr: 0,
+          tcsInr: 0,
+          gstInr: 0,
+          feesInr: 0,
+          advTaxInr: 0,
+        });
+
+        let cumOutflow = 0;
+        const enrichedCashflows = events.map((ev) => {
+          const rowOutflow = ev.remittanceInr + ev.tcsInr + ev.gstInr + ev.feesInr + ev.advTaxInr;
+          cumOutflow += rowOutflow;
+          return { ...ev, rowOutflow, cumOutflow };
+        });
+
+        const tcsAdjustedCostInr = totalExerciseInr + totalRule32GstInr + totalFeesInr + totalPerqTaxInr;
+
+        return {
+          effectiveWireFx,
+          totalExercisedShares,
+          totalExerciseUsd,
+          totalExerciseInr,
+          totalRule32GstInr,
+          totalFeesInr,
+          totalTcsInr,
+          totalPerqTaxInr,
+          tcsCreditApplied,
+          balanceAdvanceTax,
+          totalCashOutflow: cumOutflow,
+          tcsAdjustedCostInr,
+          totalCostBasisUsd,
+          enrichedCashflows,
+        };
+      }, [
+        allocations,
+        exercises,
+        spotFx,
+        fxMarkupPct,
+        sbiTtRate,
+        priorLrsUsed,
+        tcsThreshold,
+        tcsRatePct,
+        swiftBaseInr,
+        swiftGstPct,
+        correspUsd,
+        taxRates.perqEffRate,
+      ]);
+
+      // 2026–2030 Projections
+      const projections = useMemo(() => {
+        const shares = computation.totalExercisedShares;
+        const basisUsd = computation.totalCostBasisUsd;
+        const years = [2026, 2027, 2028, 2029, 2030];
+        const rates = [
+          { key: "c30", rate: 0.30 },
+          { key: "c35", rate: 0.35 },
+          { key: "c40", rate: 0.40 },
+          { key: "custom", rate: (Number(customCagrPct) || 0) / 100 },
+        ];
+        return years.map((yr, idx) => {
+          const out = { year: `Dec ${yr}`, idx };
+          rates.forEach((sc) => {
+            const priceUsd = basePrice2026 * Math.pow(1 + sc.rate, idx);
+            const grossUsd = shares * priceUsd;
+            const gainUsd = Math.max(0, grossUsd - basisUsd);
+            const ltcgTaxUsd = gainUsd * taxRates.ltcgEffRate;
+            const netUsd = grossUsd - ltcgTaxUsd;
+            const netInr = netUsd * exitFx;
+            const ltcgTaxInr = ltcgTaxUsd * exitFx;
+            const moic = computation.tcsAdjustedCostInr > 0 ? netInr / computation.tcsAdjustedCostInr : 0;
+            out[sc.key] = { priceUsd, grossUsd, ltcgTaxUsd, ltcgTaxInr, netUsd, netInr, moic };
+          });
+          return out;
+        });
+      }, [
+        computation.totalExercisedShares,
+        computation.totalCostBasisUsd,
+        computation.tcsAdjustedCostInr,
+        basePrice2026,
+        exitFx,
+        customCagrPct,
+        taxRates.ltcgEffRate,
+      ]);
+
+      const resetDefaults = () => {
+        setAllocations(INITIAL_ALLOCATIONS);
+        setExercises(INITIAL_EXERCISES);
+        setCutoffDate("2030-12-31");
+        setTaxTierId("slab_30_15");
+        setSpotFx(92.4);
+        setFxMarkupPct(1.5);
+        setSbiTtRate(91.8);
+        setPriorLrsUsed(0);
+        setTcsThreshold(1000000);
+        setTcsRatePct(20);
+        setSwiftBaseInr(1000);
+        setSwiftGstPct(18);
+        setCorrespUsd(25);
+        setHoldingPeriodMet(true);
+        setBasePrice2026(10.2);
+        setExitFx(92.4);
+        setCustomCagrPct(32);
+        setCheckedDocs({});
+      };
+
+      const exportCsv = () => {
+        const headers = ["Date", "Milestone", "Remittance", "TCS", "Rule32_GST", "Fees", "Adv_Tax", "Outflow", "Cumulative"];
+        const lines = computation.enrichedCashflows.map((r) =>
+          [
+            r.date,
+            `"${r.label.replace(/"/g, '""')}"`,
+            r.remittanceInr.toFixed(2),
+            r.tcsInr.toFixed(2),
+            r.gstInr.toFixed(2),
+            r.feesInr.toFixed(2),
+            r.advTaxInr.toFixed(2),
+            r.rowOutflow.toFixed(2),
+            r.cumOutflow.toFixed(2),
+          ].join(",")
+        );
+        const blob = new Blob([[headers.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "esop_cashflow_schedule.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const maxChartInr = useMemo(() => {
+        let m = computation.tcsAdjustedCostInr;
+        projections.forEach((r) => {
+          ["c30", "c35", "c40", "custom"].forEach((k) => {
+            const totalInr = (r[k]?.netInr || 0) + (r[k]?.ltcgTaxInr || 0);
+            if (totalInr > m) m = totalInr;
+          });
+        });
+        return m * 1.15 || 1;
+      }, [projections, computation.tcsAdjustedCostInr]);
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-900 p-3 sm:p-6">
+          <div className="max-w-7xl mx-auto space-y-5">
+            {/* 1. Header & Controls */}
+            <header className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
+                  India Resident · New Tax Regime Only · Daily 25%/yr Vesting
+                </div>
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
+                  ESOP Exercise, Cashflow & 2030 Valuation Calculator
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 tabular-nums">
+                  Wire FX: <strong>₹{computation.effectiveWireFx.toFixed(4)}</strong> · Perq Tax:{" "}
+                  <strong>{(taxRates.perqEffRate * 100).toFixed(2)}%</strong> · LTCG:{" "}
+                  <strong>{(taxRates.ltcgEffRate * 100).toFixed(2)}%</strong> · Units: <strong>INR (Cr / L / K)</strong>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  value={cutoffDate}
+                  onChange={(e) => setCutoffDate(e.target.value)}
+                  className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-white"
+                  aria-label="Cutoff Date"
+                />
+                {[
+                  { label: "Dec 26", d: "2026-12-31" },
+                  { label: "Dec 27", d: "2027-12-31" },
+                  { label: "Dec 28", d: "2028-12-31" },
+                  { label: "Dec 29", d: "2029-12-31" },
+                  { label: "Dec 30", d: "2030-12-31" },
+                ].map((p) => (
+                  <button
+                    key={p.d}
+                    type="button"
+                    onClick={() => setCutoffDate(p.d)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${
+                      cutoffDate === p.d
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={exportCsv}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                >
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={resetDefaults}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200"
+                >
+                  Reset Defaults
+                </button>
+              </div>
+            </header>
+
+            {/* Top KPI Strip */}
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="text-xs text-slate-500">Total Cash Outflow (incl. TCS)</div>
+                <div className="text-lg font-bold text-slate-900 mt-1">{fmtInr(computation.totalCashOutflow)}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">TCS: {fmtInr(computation.totalTcsInr)}</div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="text-xs text-slate-500">TCS-Adjusted Cost</div>
+                <div className="text-lg font-bold text-indigo-700 mt-1">{fmtInr(computation.tcsAdjustedCostInr)}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Excl. refundable/creditable TCS</div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="text-xs text-slate-500">Adv. Tax (15 Mar 2027)</div>
+                <div className="text-lg font-bold text-amber-700 mt-1">{fmtInr(computation.balanceAdvanceTax)}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Gross {fmtInr(computation.totalPerqTaxInr)}</div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="text-xs text-slate-500">Dec 2030 Net (35% CAGR)</div>
+                <div className="text-lg font-bold text-emerald-700 mt-1">{fmtInr(projections[4]?.c35?.netInr || 0)}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  MOIC: {(projections[4]?.c35?.moic || 0).toFixed(2)}x
+                </div>
+              </div>
+            </section>
+
+            {/* Sections 1, 2 & 3 Grid */}
+            <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {/* Section 1: Shares Allocation Schedule */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-bold text-sm text-slate-900">1. Shares Allocation Schedule</h2>
+                  <span className="text-[11px] text-slate-500 tabular-nums">
+                    Vested: <strong>{totalVestedShares.toFixed(0)}</strong> / {totalGrantedShares.toLocaleString()}
+                  </span>
+                </div>
+                <div className="overflow-x-auto max-h-56">
+                  <table className="w-full text-xs tabular-nums">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500">
+                        <th className="text-left py-1 pr-2">Series</th>
+                        <th className="text-left py-1 pr-2">Grant</th>
+                        <th className="text-left py-1 pr-2">Shares</th>
+                        <th className="text-left py-1 pr-2">Strike</th>
+                        <th className="text-left py-1 pr-2">Vested</th>
+                        <th className="text-left py-1"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {vestingRows.map((r) => (
+                        <tr key={r.id} className="border-b border-slate-100">
+                          <td className="py-1 pr-2 font-medium">{r.series}</td>
+                          <td className="py-1 pr-2 text-slate-600">{r.grantDate}</td>
+                          <td className="py-1 pr-2">{Number(r.shares).toLocaleString()}</td>
+                          <td className="py-1 pr-2">${Number(r.strikeUsd).toFixed(2)}</td>
+                          <td className="py-1 pr-2 text-emerald-700 font-semibold">{r.vestedShares.toFixed(0)}</td>
+                          <td className="py-1">
+                            <button
+                              type="button"
+                              onClick={() => setAllocations((p) => p.filter((x) => x.id !== r.id))}
+                              className="text-rose-600 hover:underline"
+                            >
+                              ×
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  <input
+                    type="text"
+                    placeholder="G5"
+                    value={newAlloc.series}
+                    onChange={(e) => setNewAlloc({ ...newAlloc, series: e.target.value })}
+                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                  />
+                  <input
+                    type="date"
+                    value={newAlloc.grantDate}
+                    onChange={(e) => setNewAlloc({ ...newAlloc, grantDate: e.target.value })}
+                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                  />
+                  <input
+                    type="number"
+                    value={newAlloc.shares}
+                    onChange={(e) => setNewAlloc({ ...newAlloc, shares: Number(e.target.value) })}
+                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={newAlloc.strikeUsd}
+                    onChange={(e) => setNewAlloc({ ...newAlloc, strikeUsd: Number(e.target.value) })}
+                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newAlloc.series || newAlloc.shares <= 0) return;
+                      setAllocations((p) => [...p, { ...newAlloc, id: `${newAlloc.series}_${Date.now()}` }]);
+                    }}
+                    className="bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800"
+                  >
+                    + Add
+                  </button>
+                </div>
+              </div>
+
+              {/* Section 2: Exercise Schedule & Year-Wise Exercisable Shares */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-bold text-sm text-slate-900">2. Exercise Schedule (Year-Wise)</h2>
+                  <button
+                    type="button"
+                    onClick={syncYearWiseExercises}
+                    className="px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+                  >
+                    Sync Rows
+                  </button>
+                </div>
+
+                {/* Top section: Year | Vested Total | Exercised | Exercisable Balance | New Ex */}
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
+                  <div className="text-[11px] font-semibold text-slate-700 mb-1">
+                    Exercisable Shares by Year (as of {cutoffDate})
+                  </div>
+                  <div className="overflow-x-auto max-h-36">
+                    <table className="w-full text-[11px] tabular-nums">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="text-left py-1 pr-1.5">Year</th>
+                          <th className="text-right py-1 pr-1.5">Vested Total</th>
+                          <th className="text-right py-1 pr-1.5">Exercised</th>
+                          <th className="text-right py-1 pr-1.5">Exercisable Bal.</th>
+                          <th className="text-right py-1">New Ex</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {yearWiseExercisable.map((yw) => (
+                          <tr key={yw.year} className="border-b border-slate-100 last:border-0">
+                            <td className="py-1 pr-1.5 font-semibold text-slate-900">{yw.year}</td>
+                            <td className="py-1 pr-1.5 text-right text-emerald-700 font-medium">{yw.vestedTotal.toLocaleString()}</td>
+                            <td className="py-1 pr-1.5 text-right text-slate-700">{yw.exercised.toLocaleString()}</td>
+                            <td className="py-1 pr-1.5 text-right font-semibold text-slate-900">{yw.exercisableBalance.toLocaleString()}</td>
+                            <td className="py-1 text-right text-indigo-700 font-semibold">{yw.newEx.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Bottom section: Count | Date | Shares Exercised (editable) | FMV (editable) */}
+                <div className="overflow-x-auto max-h-36">
+                  <table className="w-full text-xs tabular-nums">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500">
+                        <th className="text-left py-1 pr-1.5">Count</th>
+                        <th className="text-left py-1 pr-1.5">Date</th>
+                        <th className="text-left py-1 pr-1.5">Shares Exercised</th>
+                        <th className="text-left py-1 pr-1.5">FMV ($)</th>
+                        <th className="text-left py-1"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {exercises.map((ex) => (
+                        <tr key={ex.id} className="border-b border-slate-100">
+                          <td className="py-1 pr-1.5 font-medium whitespace-nowrap">{ex.exCount}</td>
+                          <td className="py-1 pr-1.5 whitespace-nowrap text-slate-600">{ex.date}</td>
+                          <td className="py-1 pr-1.5">
+                            <input
+                              type="number"
+                              min="0"
+                              value={ex.shares}
+                              onChange={(e) => updateExerciseField(ex.id, "shares", e.target.value)}
+                              className="w-20 border border-indigo-200 bg-indigo-50/40 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                              aria-label={`${ex.exCount} Shares Exercised`}
+                            />
+                          </td>
+                          <td className="py-1 pr-1.5">
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={ex.fmvUsd}
+                              onChange={(e) => updateExerciseField(ex.id, "fmvUsd", e.target.value)}
+                              className="w-16 border border-indigo-200 bg-indigo-50/40 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                              aria-label={`${ex.exCount} FMV`}
+                            />
+                          </td>
+                          <td className="py-1">
+                            <button
+                              type="button"
+                              onClick={() => setExercises((p) => p.filter((x) => x.id !== ex.id))}
+                              className="text-rose-600 hover:underline font-bold"
+                              title="Delete row"
+                            >
+                              ×
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="grid grid-cols-5 gap-1.5">
+                  <input
+                    type="text"
+                    value={newEx.exCount}
+                    onChange={(e) => setNewEx({ ...newEx, exCount: e.target.value })}
+                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                  />
+                  <input
+                    type="date"
+                    value={newEx.date}
+                    onChange={(e) => setNewEx({ ...newEx, date: e.target.value })}
+                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                  />
+                  <input
+                    type="number"
+                    value={newEx.shares}
+                    onChange={(e) => setNewEx({ ...newEx, shares: Number(e.target.value) })}
+                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={newEx.fmvUsd}
+                    onChange={(e) => setNewEx({ ...newEx, fmvUsd: Number(e.target.value) })}
+                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newEx.exCount || newEx.shares <= 0) return;
+                      setExercises((p) => [...p, { ...newEx, id: `${newEx.exCount}_${Date.now()}` }]);
+                    }}
+                    className="bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800"
+                  >
+                    + Add
+                  </button>
+                </div>
+              </div>
+
+              {/* Section 3: Assumptions (New Tax Regime Only) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs">
+                <h2 className="font-bold text-sm text-slate-900">3. Assumptions (New Tax Regime Only)</h2>
+                <label className="block space-y-1">
+                  <span className="text-slate-600">Tax Bracket / Surcharge (incl. 4% cess)</span>
+                  <select
+                    value={taxTierId}
+                    onChange={(e) => setTaxTierId(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-amber-50 font-medium"
+                  >
+                    {TAX_TIERS.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="grid grid-cols-2 gap-2 tabular-nums">
+                  <label className="space-y-0.5">
+                    <span className="text-slate-600">USD/INR Spot</span>
+                    <input type="number" step="0.01" value={spotFx} onChange={(e) => setSpotFx(Number(e.target.value))} className="w-full border border-slate-300 rounded px-2 py-1" />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-slate-600">FX Markup (%)</span>
+                    <input type="number" step="0.1" value={fxMarkupPct} onChange={(e) => setFxMarkupPct(Number(e.target.value))} className="w-full border border-slate-300 rounded px-2 py-1" />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-slate-600">SBI TT Rate</span>
+                    <input type="number" step="0.01" value={sbiTtRate} onChange={(e) => setSbiTtRate(Number(e.target.value))} className="w-full border border-slate-300 rounded px-2 py-1" />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-slate-600">Prior FY LRS (₹)</span>
+                    <input type="number" step="50000" value={priorLrsUsed} onChange={(e) => setPriorLrsUsed(Number(e.target.value))} className="w-full border border-slate-300 rounded px-2 py-1" />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-slate-600">TCS Threshold (₹)</span>
+                    <input type="number" step="50000" value={tcsThreshold} onChange={(e) => setTcsThreshold(Number(e.target.value))} className="w-full border border-slate-300 rounded px-2 py-1" />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-slate-600">TCS Rate (%)</span>
+                    <input type="number" step="1" value={tcsRatePct} onChange={(e) => setTcsRatePct(Number(e.target.value))} className="w-full border border-slate-300 rounded px-2 py-1" />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-slate-600">SWIFT Base (₹)</span>
+                    <input type="number" step="100" value={swiftBaseInr} onChange={(e) => setSwiftBaseInr(Number(e.target.value))} className="w-full border border-slate-300 rounded px-2 py-1" />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-slate-600">OUR Fee (USD)</span>
+                    <input type="number" step="5" value={correspUsd} onChange={(e) => setCorrespUsd(Number(e.target.value))} className="w-full border border-slate-300 rounded px-2 py-1" />
+                  </label>
+                </div>
+                <label className="flex items-center gap-2 pt-0.5 cursor-pointer">
+                  <input type="checkbox" checked={holdingPeriodMet} onChange={(e) => setHoldingPeriodMet(e.target.checked)} />
+                  <span>Holding &gt; 24 months (12.5% base LTCG)</span>
+                </label>
+              </div>
+            </section>
+
+            {/* Section 4: Navigation & Cashflows / Projections */}
+            <section className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "cashflow", label: "4A. Datewise Cashflows" },
+                  { id: "projections", label: "4B. 2030 Projections & Chart" },
+                  { id: "docs", label: "5. Documentation Checklist" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border ${
+                      activeTab === t.id
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {activeTab === "cashflow" && (
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <h2 className="font-bold text-base text-slate-900">Datewise Invested Value & Cash Outflows</h2>
+                    <span className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md">
+                      15 March is advance tax due date; 31 July is ITR-2 filing deadline.
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs tabular-nums">
+                      <thead>
+                        <tr className="bg-slate-100 text-slate-700 border-b">
+                          <th className="text-left p-2">Date</th>
+                          <th className="text-left p-2">Milestone</th>
+                          <th className="text-left p-2">Remittance</th>
+                          <th className="text-left p-2">TCS</th>
+                          <th className="text-left p-2">Rule 32 GST</th>
+                          <th className="text-left p-2">Fees</th>
+                          <th className="text-left p-2">Adv. Tax</th>
+                          <th className="text-left p-2">Outflow</th>
+                          <th className="text-left p-2">Cumulative</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {computation.enrichedCashflows.map((r) => (
+                          <tr key={r.id} className="border-b border-slate-100">
+                            <td className="p-2 font-medium whitespace-nowrap">{r.date}</td>
+                            <td className="p-2">{r.label}</td>
+                            <td className="p-2">{fmtInr(r.remittanceInr)}</td>
+                            <td className="p-2">{fmtInr(r.tcsInr)}</td>
+                            <td className="p-2">{fmtInr(r.gstInr)}</td>
+                            <td className="p-2">{fmtInr(r.feesInr)}</td>
+                            <td className="p-2">{fmtInr(r.advTaxInr)}</td>
+                            <td className="p-2 font-semibold">{fmtInr(r.rowOutflow)}</td>
+                            <td className="p-2 font-bold">{fmtInr(r.cumOutflow)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="bg-slate-900 text-white font-bold">
+                          <td className="p-2" colSpan={2}>
+                            Totals (TCS-Adjusted Cost: {fmtInr(computation.tcsAdjustedCostInr)})
+                          </td>
+                          <td className="p-2">{fmtInr(computation.totalExerciseInr)}</td>
+                          <td className="p-2">{fmtInr(computation.totalTcsInr)}</td>
+                          <td className="p-2">{fmtInr(computation.totalRule32GstInr)}</td>
+                          <td className="p-2">{fmtInr(computation.totalFeesInr)}</td>
+                          <td className="p-2">{fmtInr(computation.balanceAdvanceTax)}</td>
+                          <td className="p-2" colSpan={2}>{fmtInr(computation.totalCashOutflow)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === "projections" && (
+                <div className="space-y-4">
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-end justify-between gap-3 text-xs tabular-nums">
+                      <div className="flex flex-wrap items-end gap-3">
+                        <label className="space-y-1">
+                          <span className="text-slate-600">Dec 2026 Price (USD)</span>
+                          <input type="number" step="0.1" value={basePrice2026} onChange={(e) => setBasePrice2026(Number(e.target.value))} className="block border border-slate-300 rounded px-2.5 py-1.5" />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-slate-600">Exit FX (INR/USD)</span>
+                          <input type="number" step="0.1" value={exitFx} onChange={(e) => setExitFx(Number(e.target.value))} className="block border border-slate-300 rounded px-2.5 py-1.5" />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-slate-600">Custom CAGR (%)</span>
+                          <input type="number" step="1" value={customCagrPct} onChange={(e) => setCustomCagrPct(Number(e.target.value))} className="block border border-slate-300 rounded px-2.5 py-1.5 bg-amber-50" />
+                        </label>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-700">
+                        <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-slate-500"></span>30% CAGR</span>
+                        <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-blue-600"></span>35% CAGR</span>
+                        <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>40% CAGR</span>
+                        <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-amber-600"></span>Custom ({customCagrPct}%)</span>
+                        <span className="flex items-center gap-1 text-red-700 font-semibold"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-red-600"></span>Tax (LTCG)</span>
+                      </div>
+                    </div>
+
+                    <div className="w-full overflow-x-auto">
+                      <svg viewBox="0 0 800 300" className="w-full min-w-[580px] h-auto">
+                        {/* Vertical Y-Axis Title */}
+                        <text
+                          x="22"
+                          y="140"
+                          transform="rotate(-90 22 140)"
+                          textAnchor="middle"
+                          fontSize="11"
+                          fontWeight="600"
+                          fill="#475569"
+                        >
+                          Value (Rs. Cr)
+                        </text>
+
+                        {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                          const y = 250 - frac * 195;
+                          return (
+                            <g key={frac}>
+                              <line x1="88" y1={y} x2="770" y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                              <text x="80" y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">
+                                {((maxChartInr * frac) / 10000000).toFixed(2)} Cr
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {/* Cost basis horizontal dashed line */}
+                        {(() => {
+                          const cy = 250 - (computation.tcsAdjustedCostInr / maxChartInr) * 195;
+                          return (
+                            <g>
+                              <line x1="88" y1={cy} x2="770" y2={cy} stroke="#dc2626" strokeDasharray="6 4" strokeWidth="1.5" />
+                              <text x="768" y={cy - 4} textAnchor="end" fontSize="9" fontWeight="600" fill="#dc2626">
+                                Cost Basis: {(computation.tcsAdjustedCostInr / 10000000).toFixed(2)} Cr
+                              </text>
+                            </g>
+                          );
+                        })()}
+
+                        {projections.map((row, i) => {
+                          const gx = 120 + i * 132;
+                          const series = [
+                            { k: "c30", c: "#64748b" },
+                            { k: "c35", c: "#2563eb" },
+                            { k: "c40", c: "#059669" },
+                            { k: "custom", c: "#d97706" },
+                          ];
+                          return (
+                            <g key={row.year}>
+                              {series.map((s, j) => {
+                                const netInr = row[s.k]?.netInr || 0;
+                                const taxInr = row[s.k]?.ltcgTaxInr || 0;
+                                const totalInr = netInr + taxInr;
+                                const hNet = (netInr / maxChartInr) * 195;
+                                const hTax = (taxInr / maxChartInr) * 195;
+                                const hTotal = hNet + hTax;
+                                const xPos = gx + j * 24;
+                                const yNet = 250 - hNet;
+                                const yTax = yNet - hTax;
+                                const crText = `${(totalInr / 10000000).toFixed(2)} Cr`;
+                                const labelX = xPos + 10;
+                                const labelY = yTax - 5;
+                                return (
+                                  <g key={s.k}>
+                                    {/* Bottom segment: Net of Taxes */}
+                                    <rect x={xPos} y={yNet} width="19" height={Math.max(2, hNet)} fill={s.c} rx="1" />
+                                    {/* Top segment: LTCG Tax in red */}
+                                    {hTax > 0.5 && (
+                                      <rect x={xPos} y={yTax} width="19" height={hTax} fill="#dc2626" rx="1" />
+                                    )}
+                                    <text
+                                      x={labelX}
+                                      y={labelY}
+                                      transform={`rotate(-90 ${labelX} ${labelY})`}
+                                      textAnchor="start"
+                                      fontSize="9"
+                                      fontWeight="600"
+                                      fill="#1e293b"
+                                    >
+                                      {crText}
+                                    </text>
+                                  </g>
+                                );
+                              })}
+                              <text x={gx + 46} y="274" textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155">
+                                {row.year}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 overflow-x-auto">
+                    <table className="w-full text-xs tabular-nums">
+                      <thead>
+                        <tr className="bg-slate-100 text-slate-700 border-b">
+                          <th className="text-left p-2">Year</th>
+                          <th className="text-left p-2">Price (USD)</th>
+                          <th className="text-left p-2">30% Net</th>
+                          <th className="text-left p-2">35% Net</th>
+                          <th className="text-left p-2">40% Net</th>
+                          <th className="text-left p-2">Custom ({customCagrPct}%) Net</th>
+                          <th className="text-left p-2">35% LTCG (USD)</th>
+                          <th className="text-left p-2">35% MOIC</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {projections.map((r) => (
+                          <tr key={r.year} className="border-b border-slate-100">
+                            <td className="p-2 font-semibold">{r.year}</td>
+                            <td className="p-2 font-medium text-amber-700">{formatUSD(r.custom.priceUsd)}</td>
+                            <td className="p-2">{fmtInr(r.c30.netInr)}</td>
+                            <td className="p-2 font-semibold text-blue-700">{fmtInr(r.c35.netInr)}</td>
+                            <td className="p-2 font-semibold text-emerald-700">{fmtInr(r.c40.netInr)}</td>
+                            <td className="p-2 font-semibold text-amber-700">{fmtInr(r.custom.netInr)}</td>
+                            <td className="p-2">{formatUSD(r.c35.ltcgTaxUsd)}</td>
+                            <td className="p-2">{r.c35.moic.toFixed(2)}x</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === "docs" && (
+                <div className="bg-white border border-slate-200 rounded-xl p-4 divide-y divide-slate-100">
+                  {DOC_CHECKLIST.map((doc) => (
+                    <div key={doc.id} className="py-3 flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(checkedDocs[doc.id])}
+                        onChange={(e) => setCheckedDocs((p) => ({ ...p, [doc.id]: e.target.checked }))}
+                        className="mt-1 h-4 w-4"
+                      />
+                      <div className="text-xs sm:text-sm">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`font-semibold ${checkedDocs[doc.id] ? "line-through text-slate-400" : "text-slate-900"}`}>
+                            {doc.title}
+                          </span>
+                          <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded">{doc.deadline}</span>
+                          <a href={doc.url} target="_blank" rel="noreferrer" className="text-xs text-indigo-600 hover:underline">
+                            Help Doc ↗
+                          </a>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-1">{doc.procedure}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      );
+    }
+
+    const rootEl = document.getElementById("root");
+    if (window.React && window.ReactDOM && rootEl) {
+      rootEl.dataset.mounted = "true";
+      const root = ReactDOM.createRoot(rootEl);
+      root.render(
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
+      );
+    }
+  </script>
+</body>
+</html>
