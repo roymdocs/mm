@@ -28,7 +28,6 @@
   </div>
 
   <script>
-    // Surface runtime or CDN errors immediately instead of leaving a blank screen
     window.addEventListener("error", function (event) {
       var root = document.getElementById("root");
       if (root && root.dataset.mounted !== "true") {
@@ -45,7 +44,6 @@
   <script type="text/babel">
     const { useState, useMemo } = React;
 
-    // New Tax Regime Slab & Surcharge Tiers (with 4% Health & Education Cess)
     const TAX_TIERS = [
       { id: "slab_0", label: "0% Slab (Up to ₹4L / rebate)", baseRate: 0.0, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
       { id: "slab_5", label: "5% Slab (₹4L–₹8L, no surcharge)", baseRate: 0.05, surcharge: 0.0, ltcgCapSurcharge: 0.0 },
@@ -64,10 +62,17 @@
       { id: "G2", series: "G2", grantDate: "2024-09-07", shares: 497, strikeUsd: 2.49 },
       { id: "G3", series: "G3", grantDate: "2025-11-02", shares: 1990, strikeUsd: 2.49 },
       { id: "G4", series: "G4", grantDate: "2026-07-18", shares: 4171, strikeUsd: 3.54 },
+      { id: "G5", series: "G5", grantDate: "2027-07-18", shares: 0, strikeUsd: 4.50 },
+      { id: "G6", series: "G6", grantDate: "2028-07-18", shares: 0, strikeUsd: 5.50 },
+      { id: "G7", series: "G7", grantDate: "2029-07-18", shares: 0, strikeUsd: 6.50 },
     ];
 
     const INITIAL_EXERCISES = [
-      { id: "Ex_1", exCount: "Ex_1", date: "2026-12-28", shares: 18226, fmvUsd: 3.84 },
+      { id: "Ex_2026", exCount: "Ex_2026", date: "2026-12-31", shares: 18282, fmvUsd: 3.84 },
+      { id: "Ex_2027", exCount: "Ex_2027", date: "2027-12-31", shares: 4813, fmvUsd: 3.84 },
+      { id: "Ex_2028", exCount: "Ex_2028", date: "2028-12-31", shares: 1629, fmvUsd: 3.84 },
+      { id: "Ex_2029", exCount: "Ex_2029", date: "2029-12-31", shares: 1459, fmvUsd: 3.84 },
+      { id: "Ex_2030", exCount: "Ex_2030", date: "2030-12-31", shares: 568, fmvUsd: 3.84 },
     ];
 
     const DOC_CHECKLIST = [
@@ -131,7 +136,6 @@
       return Date.UTC(y, m, d) / 86400000;
     }
 
-    // Daily vesting @ 25% per year => 4-year pro-rata (1461 days), clamped [0, 1]
     function vestedFractionDaily25(grantDateStr, asOfDateStr) {
       const g = toUtcDays(grantDateStr);
       const a = toUtcDays(asOfDateStr);
@@ -140,7 +144,6 @@
       return Math.min(1, Math.max(0, (a - g) / fullVestDays));
     }
 
-    // CBIC Rule 32(2)(b) GST on currency conversion (18% on slabbed taxable value)
     function calcRule32Gst(inrAmount) {
       if (inrAmount <= 0) return 0;
       let taxableValue = 0;
@@ -154,7 +157,6 @@
       return taxableValue * 0.18;
     }
 
-    // Default compact INR formatter: Cr / L / K
     function formatINRCompact(val) {
       const n = Number.isFinite(val) ? val : 0;
       const sign = n < 0 ? "-" : "";
@@ -172,6 +174,10 @@
         currency: "USD",
         maximumFractionDigits: 2,
       }).format(n);
+    }
+
+    function fmtCrShort(val) {
+      return `${((Number.isFinite(val) ? val : 0) / 10000000).toFixed(2)}Cr`;
     }
 
     class ErrorBoundary extends React.Component {
@@ -197,13 +203,11 @@
 
     function App() {
       const [activeTab, setActiveTab] = useState("cashflow");
-
-      // Schedules & cutoff
       const [allocations, setAllocations] = useState(INITIAL_ALLOCATIONS);
       const [exercises, setExercises] = useState(INITIAL_EXERCISES);
       const [cutoffDate, setCutoffDate] = useState("2030-12-31");
 
-      // New Regime Tax & Remittance Assumptions
+      // Tax & FX assumptions
       const [taxTierId, setTaxTierId] = useState("slab_30_15");
       const [spotFx, setSpotFx] = useState(92.4);
       const [fxMarkupPct, setFxMarkupPct] = useState(1.5);
@@ -221,12 +225,15 @@
       const [exitFx, setExitFx] = useState(92.4);
       const [customCagrPct, setCustomCagrPct] = useState(32);
 
+      // Overview section
+      const [overviewTab, setOverviewTab] = useState("net");
+      const [overviewMode, setOverviewMode] = useState("cumulative");
+
       // Checklist & row drafts
       const [checkedDocs, setCheckedDocs] = useState({});
-      const [newAlloc, setNewAlloc] = useState({ series: "G5", grantDate: "2026-10-01", shares: 1000, strikeUsd: 3.6 });
-      const [newEx, setNewEx] = useState({ exCount: "Ex_2", date: "2027-06-15", shares: 500, fmvUsd: 3.84 });
+      const [newAlloc, setNewAlloc] = useState({ series: "G8", grantDate: "2030-07-18", shares: 1000, strikeUsd: 7.5 });
+      const [newEx, setNewEx] = useState({ exCount: "Ex_2031", date: "2031-12-31", shares: 500, fmvUsd: 3.84 });
 
-      // Always format INR as Cr / L / K
       const fmtInr = formatINRCompact;
 
       const taxRates = useMemo(() => {
@@ -255,14 +262,14 @@
         [vestingRows]
       );
 
-      // Year-wise exercisable shares up to cutoffDate
-      // Shows Year | Vested Total | Exercised | Exercisable Balance | New Ex
+      // Section 2: Year-wise exercisable shares up to cutoffDate
       const yearWiseExercisable = useMemo(() => {
         const cutoffYear = Number(String(cutoffDate || "2030-12-31").split("-")[0]);
         if (Number.isNaN(cutoffYear)) return [];
         const startYear = Math.min(2026, cutoffYear);
 
         let prevCumVested = 0;
+        let prevCumExercised = 0;
         const rows = [];
 
         for (let y = startYear; y <= cutoffYear; y++) {
@@ -272,55 +279,62 @@
           let cumVested = 0;
           allocations.forEach((a) => {
             const frac = vestedFractionDaily25(a.grantDate, effDate);
-            const vSh = (Number(a.shares) || 0) * frac;
-            cumVested += vSh;
+            cumVested += (Number(a.shares) || 0) * frac;
           });
 
-          const vestedTotalRounded = Math.round(cumVested);
-          const exercisedUpToYear = exercises.reduce((sum, ex) => {
-            return toUtcDays(ex.date) <= toUtcDays(effDate) ? sum + (Number(ex.shares) || 0) : sum;
+          const cumExercised = exercises.reduce((sum, ex) => {
+            const exY = Number(String(ex.date || "").split("-")[0]);
+            return !Number.isNaN(exY) && exY <= y && toUtcDays(ex.date) <= toUtcDays(effDate)
+              ? sum + (Number(ex.shares) || 0)
+              : sum;
           }, 0);
 
           const newlyVested = Math.max(0, cumVested - prevCumVested);
-          prevCumVested = cumVested;
+          const exercisedInYear = Math.max(0, cumExercised - prevCumExercised);
+          const exercisableBalance = Math.max(0, cumVested - cumExercised);
+          const newEx = Math.max(0, newlyVested - exercisedInYear);
 
-          const exercisableBalance = Math.max(0, vestedTotalRounded - Math.round(exercisedUpToYear));
+          prevCumVested = cumVested;
+          prevCumExercised = cumExercised;
 
           rows.push({
             year: y,
             asOfDate: effDate,
-            vestedTotal: vestedTotalRounded,
-            exercised: Math.round(exercisedUpToYear),
+            vestedTotal: cumVested,
+            exercised: cumExercised,
             exercisableBalance,
-            newEx: Math.round(newlyVested),
+            newEx,
+            newlyVested,
           });
         }
         return rows;
       }, [allocations, exercises, cutoffDate]);
 
       const syncYearWiseExercises = () => {
-        const synced = yearWiseExercisable
-          .filter((r) => r.newEx >= 1)
-          .map((r, i) => ({
-            id: `YW_${r.year}_${i}`,
-            exCount: `Ex_${r.year}`,
-            date: r.asOfDate,
-            shares: r.newEx,
-            fmvUsd: 3.84,
-          }));
+        let prevVested = 0;
+        const cutoffYear = Number(String(cutoffDate || "2030-12-31").split("-")[0]);
+        const startYear = Math.min(2026, cutoffYear);
+        const synced = [];
+        for (let y = startYear; y <= cutoffYear; y++) {
+          const yearEnd = `${y}-12-31`;
+          const effDate = toUtcDays(yearEnd) > toUtcDays(cutoffDate) ? cutoffDate : yearEnd;
+          let cumVested = 0;
+          allocations.forEach((a) => {
+            cumVested += (Number(a.shares) || 0) * vestedFractionDaily25(a.grantDate, effDate);
+          });
+          const newlyVested = Math.max(0, cumVested - prevVested);
+          prevVested = cumVested;
+          if (newlyVested >= 0.5) {
+            synced.push({
+              id: `Ex_${y}`,
+              exCount: `Ex_${y}`,
+              date: effDate,
+              shares: Math.round(newlyVested),
+              fmvUsd: 3.84,
+            });
+          }
+        }
         if (synced.length > 0) setExercises(synced);
-      };
-
-      // Inline update handler for Exercise Schedule bottom table (Shares Exercised & FMV)
-      const updateExerciseField = (id, field, value) => {
-        const numVal = Number(value);
-        setExercises((prev) =>
-          prev.map((row) =>
-            row.id === id
-              ? { ...row, [field]: Number.isFinite(numVal) && numVal >= 0 ? numVal : 0 }
-              : row
-          )
-        );
       };
 
       // FIFO Exercise & Datewise Cashflow Computation
@@ -387,6 +401,9 @@
             gstInr,
             feesInr,
             advTaxInr: 0,
+            perqTaxInr,
+            qty,
+            fmvUsd: Number(ex.fmvUsd) || 0,
           });
         });
 
@@ -439,6 +456,7 @@
           tcsAdjustedCostInr,
           totalCostBasisUsd,
           enrichedCashflows,
+          exerciseEvents: events.filter((e) => e.qty > 0),
         };
       }, [
         allocations,
@@ -455,7 +473,7 @@
         taxRates.perqEffRate,
       ]);
 
-      // 2026–2030 Projections
+      // Section 4B: 2026–2030 Projections
       const projections = useMemo(() => {
         const shares = computation.totalExercisedShares;
         const basisUsd = computation.totalCostBasisUsd;
@@ -467,17 +485,18 @@
           { key: "custom", rate: (Number(customCagrPct) || 0) / 100 },
         ];
         return years.map((yr, idx) => {
-          const out = { year: `Dec ${yr}`, idx };
+          const out = { year: `Dec ${yr}`, yr, idx };
           rates.forEach((sc) => {
             const priceUsd = basePrice2026 * Math.pow(1 + sc.rate, idx);
             const grossUsd = shares * priceUsd;
             const gainUsd = Math.max(0, grossUsd - basisUsd);
             const ltcgTaxUsd = gainUsd * taxRates.ltcgEffRate;
             const netUsd = grossUsd - ltcgTaxUsd;
-            const netInr = netUsd * exitFx;
             const ltcgTaxInr = ltcgTaxUsd * exitFx;
+            const netInr = netUsd * exitFx;
+            const grossInr = grossUsd * exitFx;
             const moic = computation.tcsAdjustedCostInr > 0 ? netInr / computation.tcsAdjustedCostInr : 0;
-            out[sc.key] = { priceUsd, grossUsd, ltcgTaxUsd, ltcgTaxInr, netUsd, netInr, moic };
+            out[sc.key] = { priceUsd, grossUsd, grossInr, ltcgTaxUsd, ltcgTaxInr, netUsd, netInr, moic };
           });
           return out;
         });
@@ -488,6 +507,124 @@
         basePrice2026,
         exitFx,
         customCagrPct,
+        taxRates.ltcgEffRate,
+      ]);
+
+      // Bottom Overview Data (Custom CAGR progressive compounding)
+      const overviewData = useMemo(() => {
+        const years = [2026, 2027, 2028, 2029, 2030];
+        const customRate = (Number(customCagrPct) || 0) / 100;
+        const effectiveWireFx = spotFx * (1 + fxMarkupPct / 100);
+        const swiftTotalInr = swiftBaseInr * (1 + swiftGstPct / 100);
+        const correspInr = correspUsd * effectiveWireFx;
+
+        let prevAllocShares = 0;
+        let prevAllocStrikeInr = 0;
+        let prevVestedShares = 0;
+        let prevVestedStrikeInr = 0;
+        let cumExShares = 0;
+        let cumExCostInr = 0;
+        let cumExFmvInr = 0;
+        let cumPerqPlusTcsInr = 0;
+        let cumExExpensesInr = 0;
+        let cumCostBasisUsd = 0;
+
+        return years.map((yr, idx) => {
+          const yearEnd = `${yr}-12-31`;
+          const salePriceUsd = basePrice2026 * Math.pow(1 + customRate, idx);
+
+          // Allocated up to year
+          let cumAllocShares = 0;
+          let cumAllocStrikeInr = 0;
+          let cumVestedShares = 0;
+          let cumVestedStrikeInr = 0;
+          allocations.forEach((a) => {
+            const gY = Number(String(a.grantDate || "").split("-")[0]);
+            const sh = Number(a.shares) || 0;
+            const stUsd = Number(a.strikeUsd) || 0;
+            if (!Number.isNaN(gY) && gY <= yr) {
+              cumAllocShares += sh;
+              cumAllocStrikeInr += sh * stUsd * effectiveWireFx;
+            }
+            const frac = vestedFractionDaily25(a.grantDate, yearEnd);
+            cumVestedShares += sh * frac;
+            cumVestedStrikeInr += sh * frac * stUsd * effectiveWireFx;
+          });
+
+          const yrAllocShares = Math.max(0, cumAllocShares - prevAllocShares);
+          const yrAllocStrikeInr = Math.max(0, cumAllocStrikeInr - prevAllocStrikeInr);
+          const yrVestedShares = Math.max(0, cumVestedShares - prevVestedShares);
+          const yrVestedStrikeInr = Math.max(0, cumVestedStrikeInr - prevVestedStrikeInr);
+          prevAllocShares = cumAllocShares;
+          prevAllocStrikeInr = cumAllocStrikeInr;
+          prevVestedShares = cumVestedShares;
+          prevVestedStrikeInr = cumVestedStrikeInr;
+
+          // Exercised in this year
+          const yrEvents = computation.exerciseEvents.filter(
+            (e) => Number(String(e.date || "").split("-")[0]) === yr
+          );
+          const yrExShares = yrEvents.reduce((s, e) => s + e.qty, 0);
+          const yrExCostInr = yrEvents.reduce((s, e) => s + e.remittanceInr, 0);
+          const yrExFmvInr = yrEvents.reduce((s, e) => s + e.qty * e.fmvUsd * exitFx, 0);
+          const yrExCostBasisUsd = yrEvents.reduce((s, e) => s + e.qty * e.fmvUsd, 0);
+          const yrPerqTaxInr = yrEvents.reduce((s, e) => s + e.perqTaxInr, 0);
+          const yrTcsInr = yrEvents.reduce((s, e) => s + e.tcsInr, 0);
+          const yrPerqPlusTcsInr = yrTcsInr + Math.max(0, yrPerqTaxInr - yrTcsInr);
+          const yrExExpensesInr = yrEvents.reduce((s, e) => s + e.gstInr + e.feesInr, 0);
+
+          cumExShares += yrExShares;
+          cumExCostInr += yrExCostInr;
+          cumExFmvInr += yrExFmvInr;
+          cumCostBasisUsd += yrExCostBasisUsd;
+          cumPerqPlusTcsInr += yrPerqPlusTcsInr;
+          cumExExpensesInr += yrExExpensesInr;
+
+          // Shares Sold = Cumulative Exercised shares valued at compounded year salePriceUsd
+          const cumSoldShares = cumExShares;
+          const cumSoldGrossInr = cumSoldShares * salePriceUsd * exitFx;
+          const cumGainUsd = Math.max(0, cumSoldShares * salePriceUsd - cumCostBasisUsd);
+          const cumLtcgTaxInr = cumGainUsd * taxRates.ltcgEffRate * exitFx;
+          const cumSaleExpensesInr = cumSoldGrossInr > 0 ? calcRule32Gst(cumSoldGrossInr) + swiftTotalInr + correspInr : 0;
+
+          const yrSoldGrossInr = yrExShares * salePriceUsd * exitFx;
+          const yrGainUsd = Math.max(0, yrExShares * salePriceUsd - yrExCostBasisUsd);
+          const yrLtcgTaxInr = yrGainUsd * taxRates.ltcgEffRate * exitFx;
+          const yrSaleExpensesInr = yrSoldGrossInr > 0 ? calcRule32Gst(yrSoldGrossInr) + swiftTotalInr + correspInr : 0;
+
+          const yrNetExerciseCostInr = yrExCostInr + yrPerqPlusTcsInr + yrExExpensesInr;
+          const cumNetExerciseCostInr = cumExCostInr + cumPerqPlusTcsInr + cumExExpensesInr;
+          const yrNetRealizedInr = Math.max(0, yrSoldGrossInr - yrLtcgTaxInr - yrSaleExpensesInr);
+          const cumNetRealizedInr = Math.max(0, cumSoldGrossInr - cumLtcgTaxInr - cumSaleExpensesInr);
+
+          return {
+            year: yr,
+            salePriceUsd,
+            forYear: {
+              shares: [yrAllocShares, yrVestedShares, yrExShares, yrExShares],
+              preTax: [yrAllocStrikeInr, yrVestedStrikeInr, yrExFmvInr, yrSoldGrossInr],
+              taxExp: [yrPerqPlusTcsInr, yrExExpensesInr, yrLtcgTaxInr, yrSaleExpensesInr],
+              net: [yrNetExerciseCostInr, yrNetRealizedInr],
+            },
+            cumulative: {
+              shares: [cumAllocShares, cumVestedShares, cumExShares, cumSoldShares],
+              preTax: [cumAllocStrikeInr, cumVestedStrikeInr, cumExFmvInr, cumSoldGrossInr],
+              taxExp: [cumPerqPlusTcsInr, cumExExpensesInr, cumLtcgTaxInr, cumSaleExpensesInr],
+              net: [cumNetExerciseCostInr, cumNetRealizedInr],
+            },
+          };
+        });
+      }, [
+        allocations,
+        computation.exerciseEvents,
+        basePrice2026,
+        customCagrPct,
+        spotFx,
+        fxMarkupPct,
+        exitFx,
+        swiftBaseInr,
+        swiftGstPct,
+        correspUsd,
         taxRates.ltcgEffRate,
       ]);
 
@@ -540,17 +677,55 @@
         let m = computation.tcsAdjustedCostInr;
         projections.forEach((r) => {
           ["c30", "c35", "c40", "custom"].forEach((k) => {
-            const totalInr = (r[k]?.netInr || 0) + (r[k]?.ltcgTaxInr || 0);
-            if (totalInr > m) m = totalInr;
+            const gross = (r[k]?.netInr || 0) + (r[k]?.ltcgTaxInr || 0);
+            if (gross > m) m = gross;
           });
         });
-        return m * 1.15 || 1;
+        return m * 1.18 || 1;
       }, [projections, computation.tcsAdjustedCostInr]);
+
+      // Overview chart series config
+      const overviewMeta = {
+        shares: {
+          title: "Shares Breakdown",
+          unit: "shares",
+          labels: ["Shares Allocated", "Shares Vested", "Shares Exercised", "Shares Sold"],
+          colors: ["#475569", "#2563eb", "#4f46e5", "#059669"],
+        },
+        preTax: {
+          title: "Pre-Tax Value (INR)",
+          unit: "inr",
+          labels: ["Allocated × Strike", "Vested × Strike", "Exercised × FMV", "Sold × Sale Price"],
+          colors: ["#475569", "#2563eb", "#4f46e5", "#059669"],
+        },
+        taxExp: {
+          title: "Tax + Expenses (INR)",
+          unit: "inr",
+          labels: ["Perks Tax (incl. TCS)", "Exercise Expenses", "LTCG Tax", "Sale Expenses"],
+          colors: ["#d97706", "#64748b", "#dc2626", "#94a3b8"],
+        },
+        net: {
+          title: "Net Value (After Tax & Expenses)",
+          unit: "inr",
+          labels: ["Exercise Cost + Tax + Expenses", "Net Realizable Value (After LTCG & Exp.)"],
+          colors: ["#334155", "#059669"],
+        },
+      }[overviewTab];
+
+      const overviewMax = useMemo(() => {
+        let m = 0;
+        overviewData.forEach((d) => {
+          d[overviewMode][overviewTab].forEach((v) => {
+            if (v > m) m = v;
+          });
+        });
+        return m * 1.2 || 1;
+      }, [overviewData, overviewMode, overviewTab]);
 
       return (
         <div className="min-h-screen bg-slate-50 text-slate-900 p-3 sm:p-6">
           <div className="max-w-7xl mx-auto space-y-5">
-            {/* 1. Header & Controls */}
+            {/* Header */}
             <header className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
@@ -562,7 +737,7 @@
                 <p className="text-xs sm:text-sm text-slate-600 mt-1 tabular-nums">
                   Wire FX: <strong>₹{computation.effectiveWireFx.toFixed(4)}</strong> · Perq Tax:{" "}
                   <strong>{(taxRates.perqEffRate * 100).toFixed(2)}%</strong> · LTCG:{" "}
-                  <strong>{(taxRates.ltcgEffRate * 100).toFixed(2)}%</strong> · Units: <strong>INR (Cr / L / K)</strong>
+                  <strong>{(taxRates.ltcgEffRate * 100).toFixed(2)}%</strong> · Unit: <strong>INR (Cr / L / K)</strong>
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -610,7 +785,7 @@
               </div>
             </header>
 
-            {/* Top KPI Strip */}
+            {/* KPI Strip */}
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
               <div className="bg-white border border-slate-200 rounded-xl p-4">
                 <div className="text-xs text-slate-500">Total Cash Outflow (incl. TCS)</div>
@@ -628,15 +803,15 @@
                 <div className="text-[11px] text-slate-500 mt-0.5">Gross {fmtInr(computation.totalPerqTaxInr)}</div>
               </div>
               <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs text-slate-500">Dec 2030 Net (35% CAGR)</div>
-                <div className="text-lg font-bold text-emerald-700 mt-1">{fmtInr(projections[4]?.c35?.netInr || 0)}</div>
+                <div className="text-xs text-slate-500">Dec 2030 Net ({customCagrPct}% Custom)</div>
+                <div className="text-lg font-bold text-emerald-700 mt-1">{fmtInr(projections[4]?.custom?.netInr || 0)}</div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
-                  MOIC: {(projections[4]?.c35?.moic || 0).toFixed(2)}x
+                  MOIC: {(projections[4]?.custom?.moic || 0).toFixed(2)}x
                 </div>
               </div>
             </section>
 
-            {/* Sections 1, 2 & 3 Grid */}
+            {/* Sections 1, 2 & 3 */}
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Section 1: Shares Allocation Schedule */}
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
@@ -646,31 +821,68 @@
                     Vested: <strong>{totalVestedShares.toFixed(0)}</strong> / {totalGrantedShares.toLocaleString()}
                   </span>
                 </div>
-                <div className="overflow-x-auto max-h-56">
-                  <table className="w-full text-xs tabular-nums">
+                <div className="overflow-x-auto max-h-60">
+                  <table className="w-full text-[11px] tabular-nums">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500">
-                        <th className="text-left py-1 pr-2">Series</th>
-                        <th className="text-left py-1 pr-2">Grant</th>
-                        <th className="text-left py-1 pr-2">Shares</th>
-                        <th className="text-left py-1 pr-2">Strike</th>
-                        <th className="text-left py-1 pr-2">Vested</th>
+                        <th className="text-left py-1 pr-1">Series</th>
+                        <th className="text-left py-1 pr-1">Grant</th>
+                        <th className="text-left py-1 pr-1">Shares</th>
+                        <th className="text-left py-1 pr-1">Strike ($)</th>
+                        <th className="text-left py-1 pr-1">Vested</th>
                         <th className="text-left py-1"></th>
                       </tr>
                     </thead>
                     <tbody>
                       {vestingRows.map((r) => (
                         <tr key={r.id} className="border-b border-slate-100">
-                          <td className="py-1 pr-2 font-medium">{r.series}</td>
-                          <td className="py-1 pr-2 text-slate-600">{r.grantDate}</td>
-                          <td className="py-1 pr-2">{Number(r.shares).toLocaleString()}</td>
-                          <td className="py-1 pr-2">${Number(r.strikeUsd).toFixed(2)}</td>
-                          <td className="py-1 pr-2 text-emerald-700 font-semibold">{r.vestedShares.toFixed(0)}</td>
+                          <td className="py-1 pr-1 font-semibold">{r.series}</td>
+                          <td className="py-1 pr-1">
+                            <input
+                              type="date"
+                              value={r.grantDate}
+                              onChange={(e) =>
+                                setAllocations((p) =>
+                                  p.map((x) => (x.id === r.id ? { ...x, grantDate: e.target.value } : x))
+                                )
+                              }
+                              className="w-[104px] border border-slate-200 rounded px-1 py-0.5 text-[11px] focus:border-indigo-500 focus:outline-none"
+                            />
+                          </td>
+                          <td className="py-1 pr-1">
+                            <input
+                              type="number"
+                              step="1"
+                              min="0"
+                              value={r.shares}
+                              onChange={(e) =>
+                                setAllocations((p) =>
+                                  p.map((x) => (x.id === r.id ? { ...x, shares: Number(e.target.value) } : x))
+                                )
+                              }
+                              className="w-[62px] border border-indigo-200 bg-indigo-50/30 rounded px-1 py-0.5 text-[11px] font-medium focus:border-indigo-500 focus:outline-none"
+                            />
+                          </td>
+                          <td className="py-1 pr-1">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={r.strikeUsd}
+                              onChange={(e) =>
+                                setAllocations((p) =>
+                                  p.map((x) => (x.id === r.id ? { ...x, strikeUsd: Number(e.target.value) } : x))
+                                )
+                              }
+                              className="w-[52px] border border-indigo-200 bg-indigo-50/30 rounded px-1 py-0.5 text-[11px] font-medium focus:border-indigo-500 focus:outline-none"
+                            />
+                          </td>
+                          <td className="py-1 pr-1 text-emerald-700 font-semibold">{Math.round(r.vestedShares).toLocaleString()}</td>
                           <td className="py-1">
                             <button
                               type="button"
                               onClick={() => setAllocations((p) => p.filter((x) => x.id !== r.id))}
-                              className="text-rose-600 hover:underline"
+                              className="text-rose-600 hover:underline font-bold"
                             >
                               ×
                             </button>
@@ -683,7 +895,7 @@
                 <div className="grid grid-cols-5 gap-1.5">
                   <input
                     type="text"
-                    placeholder="G5"
+                    placeholder="G8"
                     value={newAlloc.series}
                     onChange={(e) => setNewAlloc({ ...newAlloc, series: e.target.value })}
                     className="border border-slate-300 rounded px-1.5 py-1 text-xs"
@@ -692,7 +904,7 @@
                     type="date"
                     value={newAlloc.grantDate}
                     onChange={(e) => setNewAlloc({ ...newAlloc, grantDate: e.target.value })}
-                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                    className="border border-slate-300 rounded px-1 py-1 text-[11px]"
                   />
                   <input
                     type="number"
@@ -710,7 +922,7 @@
                   <button
                     type="button"
                     onClick={() => {
-                      if (!newAlloc.series || newAlloc.shares <= 0) return;
+                      if (!newAlloc.series || newAlloc.shares < 0) return;
                       setAllocations((p) => [...p, { ...newAlloc, id: `${newAlloc.series}_${Date.now()}` }]);
                     }}
                     className="bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800"
@@ -720,43 +932,43 @@
                 </div>
               </div>
 
-              {/* Section 2: Exercise Schedule & Year-Wise Exercisable Shares */}
+              {/* Section 2: Exercise Schedule (Year-Wise) */}
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <h2 className="font-bold text-sm text-slate-900">2. Exercise Schedule (Year-Wise)</h2>
                   <button
                     type="button"
                     onClick={syncYearWiseExercises}
-                    className="px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+                    className="px-2.5 py-1 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
                   >
                     Sync Rows
                   </button>
                 </div>
 
-                {/* Top section: Year | Vested Total | Exercised | Exercisable Balance | New Ex */}
+                {/* Top section */}
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
                   <div className="text-[11px] font-semibold text-slate-700 mb-1">
                     Exercisable Shares by Year (as of {cutoffDate})
                   </div>
-                  <div className="overflow-x-auto max-h-36">
+                  <div className="overflow-x-auto max-h-32">
                     <table className="w-full text-[11px] tabular-nums">
                       <thead>
                         <tr className="border-b border-slate-200 text-slate-500">
-                          <th className="text-left py-1 pr-1.5">Year</th>
-                          <th className="text-right py-1 pr-1.5">Vested Total</th>
-                          <th className="text-right py-1 pr-1.5">Exercised</th>
-                          <th className="text-right py-1 pr-1.5">Exercisable Bal.</th>
-                          <th className="text-right py-1">New Ex</th>
+                          <th className="text-left py-0.5 pr-1.5">Year</th>
+                          <th className="text-right py-0.5 pr-1.5">Vested Total</th>
+                          <th className="text-right py-0.5 pr-1.5">Exercised</th>
+                          <th className="text-right py-0.5 pr-1.5">Exercisable Bal.</th>
+                          <th className="text-right py-0.5">New Ex.</th>
                         </tr>
                       </thead>
                       <tbody>
                         {yearWiseExercisable.map((yw) => (
                           <tr key={yw.year} className="border-b border-slate-100 last:border-0">
-                            <td className="py-1 pr-1.5 font-semibold text-slate-900">{yw.year}</td>
-                            <td className="py-1 pr-1.5 text-right text-emerald-700 font-medium">{yw.vestedTotal.toLocaleString()}</td>
-                            <td className="py-1 pr-1.5 text-right text-slate-700">{yw.exercised.toLocaleString()}</td>
-                            <td className="py-1 pr-1.5 text-right font-semibold text-slate-900">{yw.exercisableBalance.toLocaleString()}</td>
-                            <td className="py-1 text-right text-indigo-700 font-semibold">{yw.newEx.toLocaleString()}</td>
+                            <td className="py-0.5 pr-1.5 font-semibold">{yw.year}</td>
+                            <td className="py-0.5 pr-1.5 text-right text-emerald-700 font-semibold">{Math.round(yw.vestedTotal).toLocaleString()}</td>
+                            <td className="py-0.5 pr-1.5 text-right text-slate-600">{Math.round(yw.exercised).toLocaleString()}</td>
+                            <td className="py-0.5 pr-1.5 text-right font-semibold">{Math.round(yw.exercisableBalance).toLocaleString()}</td>
+                            <td className="py-0.5 text-right text-indigo-700 font-semibold">{Math.round(yw.newEx).toLocaleString()}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -764,7 +976,7 @@
                   </div>
                 </div>
 
-                {/* Bottom section: Count | Date | Shares Exercised (editable) | FMV (editable) */}
+                {/* Bottom section: inline editable Shares Exercised & FMV ($) */}
                 <div className="overflow-x-auto max-h-36">
                   <table className="w-full text-xs tabular-nums">
                     <thead>
@@ -779,27 +991,34 @@
                     <tbody>
                       {exercises.map((ex) => (
                         <tr key={ex.id} className="border-b border-slate-100">
-                          <td className="py-1 pr-1.5 font-medium whitespace-nowrap">{ex.exCount}</td>
-                          <td className="py-1 pr-1.5 whitespace-nowrap text-slate-600">{ex.date}</td>
+                          <td className="py-1 pr-1.5 font-semibold whitespace-nowrap">{ex.exCount}</td>
+                          <td className="py-1 pr-1.5 text-slate-600 whitespace-nowrap">{ex.date}</td>
                           <td className="py-1 pr-1.5">
                             <input
                               type="number"
+                              step="1"
                               min="0"
                               value={ex.shares}
-                              onChange={(e) => updateExerciseField(ex.id, "shares", e.target.value)}
-                              className="w-20 border border-indigo-200 bg-indigo-50/40 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                              aria-label={`${ex.exCount} Shares Exercised`}
+                              onChange={(e) =>
+                                setExercises((p) =>
+                                  p.map((x) => (x.id === ex.id ? { ...x, shares: Number(e.target.value) } : x))
+                                )
+                              }
+                              className="w-20 border border-indigo-300 bg-indigo-50/30 rounded px-1.5 py-0.5 text-xs font-medium focus:border-indigo-600 focus:outline-none"
                             />
                           </td>
                           <td className="py-1 pr-1.5">
                             <input
                               type="number"
-                              min="0"
                               step="0.01"
+                              min="0"
                               value={ex.fmvUsd}
-                              onChange={(e) => updateExerciseField(ex.id, "fmvUsd", e.target.value)}
-                              className="w-16 border border-indigo-200 bg-indigo-50/40 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                              aria-label={`${ex.exCount} FMV`}
+                              onChange={(e) =>
+                                setExercises((p) =>
+                                  p.map((x) => (x.id === ex.id ? { ...x, fmvUsd: Number(e.target.value) } : x))
+                                )
+                              }
+                              className="w-16 border border-indigo-300 bg-indigo-50/30 rounded px-1.5 py-0.5 text-xs font-medium focus:border-indigo-600 focus:outline-none"
                             />
                           </td>
                           <td className="py-1">
@@ -807,7 +1026,6 @@
                               type="button"
                               onClick={() => setExercises((p) => p.filter((x) => x.id !== ex.id))}
                               className="text-rose-600 hover:underline font-bold"
-                              title="Delete row"
                             >
                               ×
                             </button>
@@ -829,7 +1047,7 @@
                     type="date"
                     value={newEx.date}
                     onChange={(e) => setNewEx({ ...newEx, date: e.target.value })}
-                    className="border border-slate-300 rounded px-1.5 py-1 text-xs"
+                    className="border border-slate-300 rounded px-1 py-1 text-[11px]"
                   />
                   <input
                     type="number"
@@ -857,7 +1075,7 @@
                 </div>
               </div>
 
-              {/* Section 3: Assumptions (New Tax Regime Only) */}
+              {/* Section 3: Assumptions */}
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs">
                 <h2 className="font-bold text-sm text-slate-900">3. Assumptions (New Tax Regime Only)</h2>
                 <label className="block space-y-1">
@@ -915,7 +1133,7 @@
               </div>
             </section>
 
-            {/* Section 4: Navigation & Cashflows / Projections */}
+            {/* Section 4 Tabs */}
             <section className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 {[
@@ -1009,60 +1227,48 @@
                         </label>
                         <label className="space-y-1">
                           <span className="text-slate-600">Custom CAGR (%)</span>
-                          <input type="number" step="1" value={customCagrPct} onChange={(e) => setCustomCagrPct(Number(e.target.value))} className="block border border-slate-300 rounded px-2.5 py-1.5 bg-amber-50" />
+                          <input type="number" step="1" value={customCagrPct} onChange={(e) => setCustomCagrPct(Number(e.target.value))} className="block border border-slate-300 rounded px-2.5 py-1.5 bg-amber-50 font-semibold" />
                         </label>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-700">
-                        <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-slate-500"></span>30% CAGR</span>
-                        <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-blue-600"></span>35% CAGR</span>
-                        <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>40% CAGR</span>
-                        <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-amber-600"></span>Custom ({customCagrPct}%)</span>
-                        <span className="flex items-center gap-1 text-red-700 font-semibold"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-red-600"></span>Tax (LTCG)</span>
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium">
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-slate-500 inline-block"></span>30% Net</span>
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block"></span>35% Net</span>
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block"></span>40% Net</span>
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-amber-600 inline-block"></span>Custom ({customCagrPct}%)</span>
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-red-600 inline-block"></span>Tax (LTCG)</span>
                       </div>
                     </div>
 
                     <div className="w-full overflow-x-auto">
-                      <svg viewBox="0 0 800 300" className="w-full min-w-[580px] h-auto">
-                        {/* Vertical Y-Axis Title */}
+                      <svg viewBox="0 0 800 310" className="w-full min-w-[600px] h-auto">
                         <text
-                          x="22"
-                          y="140"
-                          transform="rotate(-90 22 140)"
+                          x="18"
+                          y="145"
                           textAnchor="middle"
                           fontSize="11"
                           fontWeight="600"
                           fill="#475569"
+                          transform="rotate(-90 18 145)"
                         >
                           Value (Rs. Cr)
                         </text>
-
                         {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
-                          const y = 250 - frac * 195;
+                          const y = 255 - frac * 185;
                           return (
                             <g key={frac}>
-                              <line x1="88" y1={y} x2="770" y2={y} stroke="#e2e8f0" strokeWidth="1" />
-                              <text x="80" y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">
-                                {((maxChartInr * frac) / 10000000).toFixed(2)} Cr
+                              <line x1="80" y1={y} x2="775" y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                              <text x="72" y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">
+                                {((maxChartInr * frac) / 10000000).toFixed(1)} Cr
                               </text>
                             </g>
                           );
                         })}
-
-                        {/* Cost basis horizontal dashed line */}
                         {(() => {
-                          const cy = 250 - (computation.tcsAdjustedCostInr / maxChartInr) * 195;
-                          return (
-                            <g>
-                              <line x1="88" y1={cy} x2="770" y2={cy} stroke="#dc2626" strokeDasharray="6 4" strokeWidth="1.5" />
-                              <text x="768" y={cy - 4} textAnchor="end" fontSize="9" fontWeight="600" fill="#dc2626">
-                                Cost Basis: {(computation.tcsAdjustedCostInr / 10000000).toFixed(2)} Cr
-                              </text>
-                            </g>
-                          );
+                          const cy = 255 - (computation.tcsAdjustedCostInr / maxChartInr) * 185;
+                          return <line x1="80" y1={cy} x2="775" y2={cy} stroke="#dc2626" strokeDasharray="6 4" strokeWidth="1.5" />;
                         })()}
-
                         {projections.map((row, i) => {
-                          const gx = 120 + i * 132;
+                          const gx = 105 + i * 136;
                           const series = [
                             { k: "c30", c: "#64748b" },
                             { k: "c35", c: "#2563eb" },
@@ -1072,41 +1278,31 @@
                           return (
                             <g key={row.year}>
                               {series.map((s, j) => {
-                                const netInr = row[s.k]?.netInr || 0;
-                                const taxInr = row[s.k]?.ltcgTaxInr || 0;
-                                const totalInr = netInr + taxInr;
-                                const hNet = (netInr / maxChartInr) * 195;
-                                const hTax = (taxInr / maxChartInr) * 195;
-                                const hTotal = hNet + hTax;
-                                const xPos = gx + j * 24;
-                                const yNet = 250 - hNet;
-                                const yTax = yNet - hTax;
-                                const crText = `${(totalInr / 10000000).toFixed(2)} Cr`;
-                                const labelX = xPos + 10;
-                                const labelY = yTax - 5;
+                                const netVal = row[s.k]?.netInr || 0;
+                                const taxVal = row[s.k]?.ltcgTaxInr || 0;
+                                const hNet = (netVal / maxChartInr) * 185;
+                                const hTax = (taxVal / maxChartInr) * 185;
+                                const x = gx + j * 22;
+                                const totalTopY = 255 - hNet - hTax;
                                 return (
                                   <g key={s.k}>
-                                    {/* Bottom segment: Net of Taxes */}
-                                    <rect x={xPos} y={yNet} width="19" height={Math.max(2, hNet)} fill={s.c} rx="1" />
-                                    {/* Top segment: LTCG Tax in red */}
-                                    {hTax > 0.5 && (
-                                      <rect x={xPos} y={yTax} width="19" height={hTax} fill="#dc2626" rx="1" />
-                                    )}
+                                    <rect x={x} y={255 - hNet} width="18" height={Math.max(1, hNet)} fill={s.c} />
+                                    <rect x={x} y={totalTopY} width="18" height={Math.max(0, hTax)} fill="#dc2626" rx="1" />
                                     <text
-                                      x={labelX}
-                                      y={labelY}
-                                      transform={`rotate(-90 ${labelX} ${labelY})`}
+                                      x={x + 9}
+                                      y={totalTopY - 5}
                                       textAnchor="start"
                                       fontSize="9"
                                       fontWeight="600"
                                       fill="#1e293b"
+                                      transform={`rotate(-90 ${x + 9} ${totalTopY - 5})`}
                                     >
-                                      {crText}
+                                      {fmtCrShort(netVal + taxVal)}
                                     </text>
                                   </g>
                                 );
                               })}
-                              <text x={gx + 46} y="274" textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155">
+                              <text x={gx + 42} y="278" textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155">
                                 {row.year}
                               </text>
                             </g>
@@ -1134,7 +1330,7 @@
                         {projections.map((r) => (
                           <tr key={r.year} className="border-b border-slate-100">
                             <td className="p-2 font-semibold">{r.year}</td>
-                            <td className="p-2 font-medium text-amber-700">{formatUSD(r.custom.priceUsd)}</td>
+                            <td className="p-2 font-semibold text-amber-700">{formatUSD(r.custom.priceUsd)}</td>
                             <td className="p-2">{fmtInr(r.c30.netInr)}</td>
                             <td className="p-2 font-semibold text-blue-700">{fmtInr(r.c35.netInr)}</td>
                             <td className="p-2 font-semibold text-emerald-700">{fmtInr(r.c40.netInr)}</td>
@@ -1176,6 +1372,166 @@
                 </div>
               )}
             </section>
+
+            {/* Bottom Section: Overview */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Overview</h2>
+                  <p className="text-xs text-slate-600">
+                    Year-wise and cumulative breakdown using the Custom CAGR scenario (<strong>{customCagrPct}%</strong>).
+                  </p>
+                </div>
+                <div className="inline-flex rounded-lg border border-slate-300 overflow-hidden text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setOverviewMode("forYear")}
+                    className={`px-3 py-1.5 ${overviewMode === "forYear" ? "bg-slate-900 text-white" : "bg-white text-slate-700 hover:bg-slate-50"}`}
+                  >
+                    For Year
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOverviewMode("cumulative")}
+                    className={`px-3 py-1.5 ${overviewMode === "cumulative" ? "bg-slate-900 text-white" : "bg-white text-slate-700 hover:bg-slate-50"}`}
+                  >
+                    Cumulative
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "shares", label: "1. Shares" },
+                  { id: "preTax", label: "2. Pre-Tax Value" },
+                  { id: "taxExp", label: "3. Tax + Expenses" },
+                  { id: "net", label: "4. Net Value (After Tax & Expenses)" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setOverviewTab(t.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                      overviewTab === t.id
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-4 text-[11px] font-medium text-slate-700">
+                {overviewMeta.labels.map((lbl, i) => (
+                  <span key={lbl} className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ backgroundColor: overviewMeta.colors[i] }}></span>
+                    {lbl}
+                  </span>
+                ))}
+              </div>
+
+              <div className="w-full overflow-x-auto border border-slate-100 rounded-xl p-2 bg-white">
+                <svg viewBox="0 0 800 300" className="w-full min-w-[600px] h-auto">
+                  <text
+                    x="18"
+                    y="140"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="600"
+                    fill="#475569"
+                    transform="rotate(-90 18 140)"
+                  >
+                    {overviewMeta.unit === "shares" ? "Shares" : "Value (Rs. Cr)"}
+                  </text>
+                  {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                    const y = 245 - frac * 175;
+                    const lbl =
+                      overviewMeta.unit === "shares"
+                        ? Math.round(overviewMax * frac).toLocaleString()
+                        : `${((overviewMax * frac) / 10000000).toFixed(2)} Cr`;
+                    return (
+                      <g key={frac}>
+                        <line x1="85" y1={y} x2="770" y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                        <text x="77" y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">
+                          {lbl}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  {overviewData.map((row, idx) => {
+                    const vals = row[overviewMode][overviewTab];
+                    const nBars = vals.length;
+                    const groupWidth = 130;
+                    const gx = 105 + idx * groupWidth;
+                    const barW = nBars === 2 ? 34 : 20;
+                    const gap = nBars === 2 ? 12 : 6;
+                    const totalW = nBars * barW + (nBars - 1) * gap;
+                    const startX = gx + (groupWidth - totalW) / 2 - 12;
+
+                    return (
+                      <g key={row.year}>
+                        {vals.map((v, j) => {
+                          const h = (v / overviewMax) * 175;
+                          const x = startX + j * (barW + gap);
+                          const y = 245 - h;
+                          const lbl =
+                            overviewMeta.unit === "shares"
+                              ? Math.round(v).toLocaleString()
+                              : fmtCrShort(v);
+                          return (
+                            <g key={j}>
+                              <rect x={x} y={y} width={barW} height={Math.max(1, h)} fill={overviewMeta.colors[j]} rx="2" />
+                              <text
+                                x={x + barW / 2 + 3}
+                                y={y - 5}
+                                textAnchor="start"
+                                fontSize="9"
+                                fontWeight="600"
+                                fill="#1e293b"
+                                transform={`rotate(-90 ${x + barW / 2 + 3} ${y - 5})`}
+                              >
+                                {lbl}
+                              </text>
+                            </g>
+                          );
+                        })}
+                        <text x={gx + groupWidth / 2 - 12} y="270" textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155">
+                          {row.year}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs tabular-nums">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-700 border-b">
+                      <th className="text-left p-2">Year</th>
+                      <th className="text-left p-2">Price (USD)</th>
+                      {overviewMeta.labels.map((l) => (
+                        <th key={l} className="text-right p-2">{l} ({overviewMode === "forYear" ? "Yr" : "Cum."})</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {overviewData.map((r) => (
+                      <tr key={r.year} className="border-b border-slate-100">
+                        <td className="p-2 font-semibold">{r.year}</td>
+                        <td className="p-2 text-amber-700 font-semibold">{formatUSD(r.salePriceUsd)}</td>
+                        {r[overviewMode][overviewTab].map((v, i) => (
+                          <td key={i} className="p-2 text-right font-medium">
+                            {overviewMeta.unit === "shares" ? Math.round(v).toLocaleString() : fmtInr(v)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </div>
         </div>
       );
@@ -1194,3 +1550,4 @@
   </script>
 </body>
 </html>
+ 
