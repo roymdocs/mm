@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -63,17 +62,17 @@
       { id: "G2", series: "G2", grantDate: "2024-09-07", shares: 497, strikeUsd: 2.49 },
       { id: "G3", series: "G3", grantDate: "2025-11-02", shares: 1990, strikeUsd: 2.49 },
       { id: "G4", series: "G4", grantDate: "2026-07-18", shares: 4171, strikeUsd: 3.54 },
-      { id: "G5", series: "G5", grantDate: "2027-07-18", shares: 0, strikeUsd: 4.50 },
-      { id: "G6", series: "G6", grantDate: "2028-07-18", shares: 0, strikeUsd: 5.50 },
-      { id: "G7", series: "G7", grantDate: "2029-07-18", shares: 0, strikeUsd: 6.50 },
+      { id: "G5", series: "G5", grantDate: "2027-07-18", shares: 500, strikeUsd: 4.50 },
+      { id: "G6", series: "G6", grantDate: "2028-07-18", shares: 500, strikeUsd: 5.50 },
+      { id: "G7", series: "G7", grantDate: "2029-07-18", shares: 500, strikeUsd: 6.50 },
     ];
 
     const INITIAL_EXERCISES = [
       { id: "Ex_2026", exCount: "Ex_2026", date: "2026-12-31", shares: 18282, fmvUsd: 3.84 },
-      { id: "Ex_2027", exCount: "Ex_2027", date: "2027-12-31", shares: 4813, fmvUsd: 3.84 },
-      { id: "Ex_2028", exCount: "Ex_2028", date: "2028-12-31", shares: 1629, fmvUsd: 3.84 },
-      { id: "Ex_2029", exCount: "Ex_2029", date: "2029-12-31", shares: 1459, fmvUsd: 3.84 },
-      { id: "Ex_2030", exCount: "Ex_2030", date: "2030-12-31", shares: 568, fmvUsd: 3.84 },
+      { id: "Ex_2027", exCount: "Ex_2027", date: "2027-12-31", shares: 4870, fmvUsd: 3.84 },
+      { id: "Ex_2028", exCount: "Ex_2028", date: "2028-12-31", shares: 1811, fmvUsd: 3.84 },
+      { id: "Ex_2029", exCount: "Ex_2029", date: "2029-12-31", shares: 1765, fmvUsd: 3.84 },
+      { id: "Ex_2030", exCount: "Ex_2030", date: "2030-12-31", shares: 943, fmvUsd: 3.84 },
     ];
 
     const DOC_CHECKLIST = [
@@ -224,7 +223,7 @@
 
       // Projections
       const [basePrice2026, setBasePrice2026] = useState(10.2);
-      const [exitFx, setExitFx] = useState(101.5);
+      const [exitFx, setExitFx] = useState(102.5);
       const [customCagrPct, setCustomCagrPct] = useState(50);
 
       // Overview section
@@ -328,6 +327,13 @@
         }
         return rows;
       }, [allocations, exercises, cutoffDate]);
+
+      // Helper: compute vested shares of each allocation as of a given date
+      const getVestedByLotAsOf = (dateStr) =>
+        allocations.map((a) => ({
+          ...a,
+          vested: (Number(a.shares) || 0) * vestedFractionDaily25(a.grantDate, dateStr),
+        }));
 
       const syncYearWiseExercises = () => {
         let prevVested = 0;
@@ -480,6 +486,7 @@
           totalCostBasisUsd,
           enrichedCashflows,
           exerciseEvents: events.filter((e) => e.qty > 0),
+          remainingPool: pool,
         };
       }, [
         allocations,
@@ -735,8 +742,8 @@
         setCorrespUsd(25);
         setHoldingPeriodMet(true);
         setBasePrice2026(10.2);
-        setExitFx(92.4);
-        setCustomCagrPct(32);
+        setExitFx(102.5);
+        setCustomCagrPct(50);
         setCheckedDocs({});
       };
 
@@ -797,7 +804,7 @@
         net: {
           title: "Net Value (After Tax & Expenses)",
           unit: "inr",
-          labels: ["Exercise Cost + Tax + Expenses", "Net Realizable Value (After LTCG & Exp.)"],
+          labels: ["Exercise Cost + Tax + Expenses", "Net Realized Value (After LTCG & Exp.)"],
           colors: ["#334155", "#059669"],
         },
       }[overviewTab];
@@ -1057,7 +1064,12 @@
               {/* Section 2: Exercise Schedule (Year-Wise) */}
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-bold text-sm text-slate-900">2. Exercise Schedule (Year-Wise)</h2>
+                  <div>
+                    <h2 className="font-bold text-sm text-slate-900">2. Exercise Schedule (Year-Wise)</h2>
+                    <div className="text-[10px] text-slate-500 tabular-nums">
+                      Exercised Total: <strong>{computation.totalExercisedShares.toLocaleString()}</strong> / Allocated: <strong>{totalGrantedShares.toLocaleString()}</strong>
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={syncYearWiseExercises}
@@ -1501,7 +1513,7 @@
                 <div>
                   <h2 className="text-lg font-bold text-slate-900">Overview</h2>
                   <p className="text-xs text-slate-600">
-                    Year-wise and cumulative breakdown using the Custom CAGR scenario (<strong>{customCagrPct}%</strong>).
+                    Year-wise and cumulative breakdown using the Custom CAGR scenario (<strong>{customCagrPct}%</strong>) · Cutoff: <strong>{cutoffDate}</strong> · Exercised included: <strong>{computation.totalExercisedShares.toLocaleString()}</strong> sh.
                   </p>
                 </div>
                 <div className="inline-flex rounded-lg border border-slate-300 overflow-hidden text-xs font-semibold">
@@ -1671,4 +1683,4 @@
     }
   </script>
 </body>
-</html> 
+</html>
